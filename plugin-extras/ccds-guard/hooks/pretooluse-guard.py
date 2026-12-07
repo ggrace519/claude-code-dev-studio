@@ -38,10 +38,11 @@ auto, dontAsk, bypassPermissions) or CCDS_GUARD_UNATTENDED=1, ask-tier hits
 are routed to a fresh-context LLM adjudicator (CCDS_GUARD_ADJUDICATOR_CMD,
 default headless `claude -p` with built-in tools AND MCP servers disabled)
 instead of prompting:
-  ALLOW verdict -> the guard steps aside silently (exit 0 — never an
-                   "allow" JSON: the guard must not grant permissions Claude
-                   Code's own flow would have prompted for), stderr notes
-                   the verdict for the transcript;
+  ALLOW verdict -> the guard steps aside (exit 0 — never a
+                   permissionDecision: the guard must not grant permissions
+                   Claude Code's own flow would have prompted for) and emits
+                   the verdict as a systemMessage, which the transcript keeps
+                   (stderr on exit 0 reaches only the debug log);
   anything else -> deny (exit 2). DENY verdicts, garbage output, non-zero
                    exit, timeout, and a missing CLI all fail toward deny —
                    the ask tier already flagged risk, and a deny feeds the
@@ -323,11 +324,13 @@ def _adjudicate(tool, detail, reasons):
     # gets NO repo context (live test 2026-08-07: run from the project dir it
     # read the branch name and invented a justifying intent for a settings
     # write). Fresh context is the point — it judges the command on its face.
-    # Private, not the shared temp root: CLAUDE.md discovery walks cwd upward,
-    # and /tmp is world-writable — the guard itself permits writes there, so
-    # the very model being judged could plant /tmp/CLAUDE.md to instruct its
-    # own judge (review finding 2026-08-07). `--safe-mode` in the default
-    # command is the real fix; the private dir is defense in depth.
+    # Private, not the shared temp root, so nothing the judged model wrote sits
+    # in the judge's own cwd. It does NOT stop a planted /tmp/CLAUDE.md:
+    # CLAUDE.md discovery walks cwd upward, and this dir's parent is /tmp,
+    # which is world-writable and which the guard permits writes to. No parent
+    # is safe (a dir under $HOME walks up into $HOME), so `--safe-mode` in the
+    # default command is the only control for that plant. Keep it in any
+    # custom CCDS_GUARD_ADJUDICATOR_CMD (review findings 2026-08-07, 2026-12-06).
     workdir = tempfile.mkdtemp(prefix="ccds-guard-adj-")
     try:
         proc = subprocess.run(
@@ -402,9 +405,13 @@ def _ask(reasons, payload, tool, detail, tamper=False):
     except Exception as exc:  # noqa: BLE001 — deliberate catch-all
         allowed, why = False, "adjudicator raised %s" % type(exc).__name__
     if allowed:
-        sys.stderr.write(
-            "ccds-guard: unattended session — ask-gate hit adjudicated "
-            "ALLOW (%s). Flagged for: %s\n" % (why, "; ".join(reasons)))
+        note = ("ccds-guard: unattended session — ask-gate hit adjudicated "
+                "ALLOW (%s). Flagged for: %s" % (why, "; ".join(reasons)))
+        # The audit trail. Stderr on exit 0 reaches only the debug log, so the
+        # verdict goes out as a systemMessage, which the transcript keeps. No
+        # permissionDecision: the guard withdraws its own ask, it never grants.
+        sys.stdout.write(json.dumps({"systemMessage": note}))
+        sys.stderr.write(note + "\n")
         return 0
     return _deny(
         "ccds-guard: BLOCKED (unattended adjudication) — this session runs "
