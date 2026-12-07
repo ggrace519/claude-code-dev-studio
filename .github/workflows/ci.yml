@@ -26,27 +26,12 @@ jobs:
           fi
           echo "promotion PR develop -> main: ok"
 
-  verify-agents-nix:
-    name: Verify agents (Linux)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Make verifier executable
-        run: chmod +x verify-agents.sh
-
-      - name: Run verify-agents.sh
-        run: ./verify-agents.sh
-
   marketplace-freshness:
     name: Marketplace tree is regenerated
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v7
-        with:
-          fetch-depth: 0   # build-marketplace.py resolves the version from git tags
 
       - name: Regenerate marketplace
         run: python3 scripts/build-marketplace.py
@@ -64,19 +49,6 @@ jobs:
       - name: Run lint-playbook.py
         run: python3 scripts/lint-playbook.py
 
-  routing-eval:
-    name: Routing eval (deterministic)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Run eval-routing.py (golden prompts)
-        run: python3 scripts/eval-routing.py
-
-      - name: Report description-ambiguity pairs (informational)
-        run: python3 scripts/eval-routing.py --ambiguity
-
   python-tests:
     name: Script tests
     runs-on: ubuntu-latest
@@ -87,41 +59,6 @@ jobs:
       - name: Run unittest suite
         run: python3 -m unittest discover -s tests -v
 
-  python-tests-windows:
-    name: Script tests (Windows)
-    runs-on: windows-latest
-    steps:
-      # Check out LF, matching what the generators emit — several tests compare
-      # generated output against checked-in files. core.autocrlf alone is NOT
-      # enough: .gitattributes marks *.md/*.json `text`, and Git converts those
-      # to core.eol (native = CRLF on Windows) whatever autocrlf says.
-      - name: Check out with LF line endings
-        run: |
-          git config --global core.autocrlf false
-          git config --global core.eol lf
-
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      # Same suite as the Linux job. The product runs on both platforms, so it
-      # is tested on both: each platform runs what applies and skips what does
-      # not (bash/deb classes carry sys.platform guards; the PowerShell
-      # installer class is Windows-only for the same reason).
-      - name: Run unittest suite
-        shell: pwsh
-        run: python -m unittest discover -s tests -v
-
-  verify-agents-windows:
-    name: Verify agents (Windows)
-    runs-on: windows-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Run Verify-Agents.ps1
-        shell: pwsh
-        run: ./Verify-Agents.ps1
-
   shellcheck:
     name: ShellCheck
     runs-on: ubuntu-latest
@@ -130,33 +67,13 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Run ShellCheck
-        uses: ludeeus/action-shellcheck@master
+        uses: ludeeus/action-shellcheck@00cae500b08a931fb5698e11e79bfbd38e612a38 # 2.0.0
         env:
           SHELLCHECK_OPTS: -e SC1091 -e SC2155
         with:
           scandir: './'
           severity: warning
-
-  psscriptanalyzer:
-    name: PSScriptAnalyzer
-    runs-on: windows-latest
-    steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Install PSScriptAnalyzer
-        shell: pwsh
-        run: |
-          Set-PSRepository -Name PSGallery -InstallationPolicy Trusted
-          Install-Module -Name PSScriptAnalyzer -Force -Scope CurrentUser
-
-      - name: Run PSScriptAnalyzer
-        shell: pwsh
-        run: |
-          $results = Invoke-ScriptAnalyzer -Path . -Recurse -Severity Error
-          if ($results) {
-              $results | Format-Table -AutoSize
-              Write-Error "PSScriptAnalyzer found $($results.Count) Error-severity issue(s)"
-              exit 1
-          }
-          Write-Host "PSScriptAnalyzer: clean (Error severity)" -ForegroundColor Green
+          # The action's default is "stable": the newest ShellCheck release,
+          # whose new rules can turn CI red with no change in this repo
+          # (v0.12.0, 2026-12-03, added SC2336/SC2337). Bump deliberately.
+          version: v0.12.0

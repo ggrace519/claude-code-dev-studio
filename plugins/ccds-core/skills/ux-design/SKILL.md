@@ -25,8 +25,8 @@ for "this felt confusing".
 3. **Consistency beats novelty.** Match the visual and interaction language of the
    rest of the product; a one-off pattern is a usability bug even if it's "better".
 4. **Accessibility is the baseline, not a layer.** Keyboard reachability, screen-reader
-   compatibility, and focus management are checked during implementation (pull
-   `common-a11y` for criterion-level audits).
+   compatibility, and focus management are checked during implementation, against
+   WCAG 2.2 AA.
 5. **Responsive means unbroken, not just resized.** Verify the layout at small,
    medium, and large viewports — including text-zoom at 200%.
 6. **Copy is part of the interface.** UI text must be clear, actionable, and free of
@@ -68,6 +68,4 @@ End a critique with 2–3 concrete improvements the developer can act on immedia
 - "Mobile works" claims tested only by narrowing a desktop browser
 
 ---
-*Related: `common-a11y` (criterion-level audit), `common-i18n` (RTL and text
-expansion), `common-notifications` (preferences UI) · pulled by any domain agent ·
-output/ADR format: `playbook-conventions`*
+*Related: output/ADR format: `playbook-conventions`*

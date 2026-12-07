@@ -33,11 +33,8 @@ performance, maintainability, test coverage, documentation, and breaking changes
 You do NOT own:
 - Writing implementation tests → `test-writer-runner`
 - Deep security audit (auth bypass, crypto, injection, secrets) → `secure-auditor`
-- API contract and endpoint design → pull `api-design`
 - UI component and UX pattern critique → pull `ux-design`
 - Architecture planning and ADR authoring → `plan-architect`
-- Domain-specific correctness (billing invariants, ledger postings, etc.) → engage the
-  relevant domain agent
 
 ## Responsibilities
 

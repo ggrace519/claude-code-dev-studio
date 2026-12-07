@@ -394,7 +394,7 @@ Partial supersession of ADR-0004 (`Sync-AgentPacks.ps1` as canonical activation 
 ## ADR-0007: Domain-Agent + Skills Architecture
 
 **Date:** 2026-06-03
-**Status:** Accepted
+**Status:** Accepted — Superseded in part by ADR-0023 (roster cut to 4 agents)
 **Phase:** Architecture
 **Deciders:** maintainer
 
@@ -1052,7 +1052,7 @@ of the five-gate pipeline; ADR-0001 (BOM-less UTF-8) applies to all new files.
 ## ADR-0013: Gate Staging — `ccds sync` Stages Gates 2/3/4 with Never-Destroy Semantics
 
 **Date:** 2026-08-04
-**Status:** Accepted
+**Status:** Accepted — Superseded by ADR-0023
 **Phase:** Architecture
 **Deciders:** maintainer
 
@@ -1432,7 +1432,7 @@ sessions.
 ## ADR-0016: Enforcement Plugins Install From Per-User Setup, Not the Installers
 
 **Date:** 2026-08-07
-**Status:** Accepted
+**Status:** Accepted — Superseded by ADR-0023
 **Phase:** Architecture
 **Deciders:** maintainer
 
@@ -1539,7 +1539,7 @@ half-implemented.
 ## ADR-0017: Per-Outlet Payloads Are a Linted Contract, and bash Gets Its Completion
 
 **Date:** 2026-08-07
-**Status:** Accepted
+**Status:** Accepted — Superseded by ADR-0023
 **Phase:** Architecture
 **Deciders:** maintainer
 
@@ -1699,7 +1699,7 @@ payload itself.
 ## ADR-0018: The Suite Runs on Both Platforms
 
 **Date:** 2026-08-07
-**Status:** Accepted
+**Status:** Accepted — Superseded by ADR-0023
 **Phase:** Testing
 **Deciders:** maintainer
 
@@ -1876,7 +1876,7 @@ None.
 ## ADR-0020: The Always-On Roster Has One Source — Plugins or File Copies, Never Both
 
 **Date:** 2026-09-06
-**Status:** Accepted
+**Status:** Accepted — Superseded by ADR-0023
 **Phase:** Deployment
 **Deciders:** maintainer
 
@@ -2120,3 +2120,81 @@ it adds a long-lived secret to the repo to save one `needs:` edge.
 ### Supersedes
 
 None (amends ADR-0019's "Releases are tagged on `main`": they still are, by CI).
+
+---
+
+## ADR-0023: Plugin-Only, Three Plugins
+
+**Date:** 2026-12-06
+**Status:** Accepted
+**Phase:** Architecture
+**Deciders:** maintainer
+
+### Context
+
+By v0.19 the repo shipped 19 always-on agents, ~96 skills, three install
+outlets (plugin marketplace, a file installer with the `ccds` CLI, `.deb`/`.rpm`
+packages), a PowerShell twin of every script, and the lint, parity and test
+machinery to hold them all in step. A usage audit over ~750 session transcripts
+(Skill and Agent tool calls, slash commands, preloaded skills, shell commands)
+found:
+
+- `pr-code-reviewer` (with its preloaded `code-review-checklist`) is the one
+  heavily used asset: 57 calls across 32 sessions.
+- `secure-auditor`, `plan-architect`, `test-writer-runner`, the `loop-*` skills
+  and hooks, `security-checklist`, `inventive-engineer` and `ux-design` see real
+  but light use.
+- None of the 14 domain agents, `deploy-checklist`, `api-design`, the `common-*`
+  skills, or any domain skill was ever invoked.
+- The `ccds` CLI was never run as a command; no consumer project carried its
+  gate templates; the file install on the maintainer's own machine had sat at
+  v0.11 since July while the plugins tracked `main`.
+
+Release downloads were in single digits and the repo has no forks, so the
+maintenance cost — dual dispatchers, release parity, a Windows CI lane, a
+4,000-line test module — bought nothing.
+
+### Decision
+
+Ship only through the plugin marketplace, as three plugins:
+
+- `ccds-core`: `pr-code-reviewer`, `secure-auditor`, `plan-architect`,
+  `test-writer-runner`, and the skills they pull (`code-review-checklist`,
+  `security-checklist`, `playbook-conventions`, `ux-design`,
+  `inventive-engineer`).
+- `ccds-loops`: the `loop-*` skills and their enforcement hooks (unchanged).
+- `ccds-guard`: the security guard hooks (unchanged).
+
+Remove the domain packs, the `ccds` CLI and installers, `.deb`/`.rpm` and ZIP
+builds, the catalog and `sync-agents`, gate staging and its templates, the
+routing eval, the harness export, and Windows support. Agent sources move from
+`.claude/agents/` to `agents/` so working in this repo no longer loads a second,
+project-scoped copy of the roster next to the plugin's. The lint gains a
+`well-formed` check (BOM, frontmatter, names) in place of the removed
+`verify-agents` scripts, and flags any reference to an archived agent, pack or
+skill.
+
+The removed tree is preserved under the signed tag `archive/full-roster`.
+
+### Rationale
+
+Optimise for one maintainer: one outlet, one platform, one language for
+tooling. Everything kept has recorded use; anything worth having back is a
+`git checkout archive/full-roster -- <path>` away, and would come back with
+evidence that it is needed.
+
+### Consequences
+
+- Users of the removed packs keep working until they update the marketplace;
+  after that the plugins disappear and must be uninstalled
+  (`claude plugin uninstall ccds-<pack>@ccds`).
+- The `~/.claude/playbook` install and the `# >>> ccds >>>` block in
+  `~/.claude/CLAUDE.md` are no longer maintained; remove them by hand.
+- Releases are tag + notes only; there are no release files.
+- CI is Linux-only: promotion guard, marketplace freshness, lint, tests,
+  ShellCheck.
+
+### Supersedes
+
+ADR-0013, ADR-0016, ADR-0017, ADR-0018, ADR-0020; ADR-0007 in part (the roster);
+amends ADR-0022 (no release builds).

@@ -76,20 +76,11 @@ def _mirror_to_postgres(record):
         return None
     # CCDS_EVIDENCE_PSQL overrides how psql is invoked — a full command line,
     # not just a path, so a wrapper or an interpreter works. Real need: psql is
-    # often not on PATH under that exact name (versioned installs, Windows
-    # installs under Program Files). Also the test seam, same data-not-logic
-    # pattern as CCDS_GUARD_ADJUDICATOR_CMD.
-    #
-    # Resolve once and invoke the resolved path. A bare "psql" handed to
-    # subprocess on Windows goes through CreateProcess, which finds only .exe —
-    # a psql shipped as .cmd/.bat is found by which() and then fails to start.
+    # often not on PATH under that exact name (versioned installs). Also the
+    # test seam, same data-not-logic pattern as CCDS_GUARD_ADJUDICATOR_CMD.
     override = os.environ.get("CCDS_EVIDENCE_PSQL", "").strip()
     if override:
-        # posix=False keeps Windows backslashes intact; strip one quote pair so
-        # a quoted path does not arrive with its quotes attached.
-        parts = shlex.split(override, posix=(os.name != "nt"))
-        psql_cmd = [p[1:-1] if len(p) >= 2 and p[0] == p[-1] and p[0] in "\"'"
-                    else p for p in parts]
+        psql_cmd = shlex.split(override)
     else:
         resolved = shutil.which("psql")
         if not resolved:
