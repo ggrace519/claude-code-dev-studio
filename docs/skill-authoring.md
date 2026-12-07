@@ -1,15 +1,14 @@
 # Skill Authoring Guide
 
-The ADR-0007 migration moved the former `*-expert` agent bodies into skills
-**near-verbatim**. That preserved the expertise but left 86+ skills speaking in
-agent voice — persona intros, "You do NOT own → `<agent>`" handoff blocks, and
-"Return to the orchestrator" closings. A skill is not an actor: it is reference
-material loaded into whatever context pulls it (the main loop or a domain
-agent). Agent-era language inside a skill is at best noise and at worst
+A skill is not an actor: it is reference material loaded into whatever
+context pulls it (the main loop or an agent). The ADR-0007 migration left
+skills speaking in agent voice — persona intros, "You do NOT own → `<agent>`"
+handoff blocks, "Return to the orchestrator" closings — and this guide is how
+they were cleaned up. Agent-era language inside a skill is at best noise and at worst
 contradicts the instructions of the agent that pulled it.
 
-This guide defines the target shape. `saas-billing` and `ai-rag` are the
-reference conversions.
+This guide defines the target shape. `security-checklist` and
+`code-review-checklist` are good references.
 
 ## The rules
 
@@ -17,7 +16,7 @@ reference conversions.
    comes from its content, not a claimed identity.
 2. **No scope/handoff blocks.** "You own / You do NOT own → `agent`" belongs in
    *agent* bodies (they decide routing). Replace with a one-line **Related**
-   footer naming sibling skills and the owning domain agent.
+   footer naming sibling skills and the agent that runs the full job.
 3. **No per-skill Output Format.** `playbook-conventions` owns output and ADR
    structure. A skill may note *deliverables specific to its domain* in one
    line, nothing more.
@@ -63,7 +62,7 @@ description: <unchanged routing sentence>
 <The mistakes specific to this domain that reviews actually catch.>
 
 ---
-*Related: `<sibling-skill>`, `<sibling-skill>` · domain agent: `<pack>-architect` ·
+*Related: `<sibling-skill>`, `<sibling-skill>` · full job: `<agent>` ·
 output/ADR format: `playbook-conventions`*
 ```
 
@@ -94,12 +93,8 @@ All three rules are enforced as errors by `lint-playbook.py` (check 9,
 
 ## Conversion status
 
-All 88 in-scope skills are converted (the two reference conversions
-`saas-billing` and `ai-rag`, plus the 86 remaining domain and cross-cutting
-skills, converted pack by pack). Each pack also gained one bundled
-`references/*.md` resource (16 total). Out of scope by design:
+All shipped skills are converted. Out of scope by design:
 `playbook-conventions` (it *documents* the handoff protocol, so handoff
-language there is subject matter) and `sync-agents` (procedural meta-skill,
-already in instructional voice).
+language there is subject matter).
 
 New skills must follow the template above from day one.

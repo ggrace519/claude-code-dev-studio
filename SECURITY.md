@@ -23,16 +23,16 @@ This repository is a playbook and agent library, not a long-running service. Sec
 
 ### In scope
 
-- PowerShell activation scripts (`Sync-AgentPacks.ps1`, `install-agents.ps1`)
-- The future `Sync-AgentPacks.sh` *nix port
-- Agent prompt files under `.claude/agents/`
+- The `ccds-guard` and `ccds-loops` hook scripts under `plugin-extras/`
+- Agent and skill prompt files under `agents/` and `skills/`
+- The generated marketplace tree (`.claude-plugin/`, `plugins/`)
 - Documentation content in `CLAUDE.md`, `DECISIONS.md`, `README.md`, `CONTRIBUTING.md`, `SECURITY.md`, `CHANGELOG.md`
 
 ### Out of scope
 
 - Claude Code CLI itself — report to Anthropic directly
 - Third-party tools or services mentioned in agent prompts
-- User-authored agents added to a consumer project's own `.claude/agents/` after `Sync-AgentPacks` has run
+- User-authored agents or skills in a consumer project
 - Issues in downstream forks that have diverged from `main`
 
 ## Disclosure

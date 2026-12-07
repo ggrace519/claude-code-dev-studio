@@ -7,10 +7,29 @@ New sessions should read this file first to get up to speed before doing anythin
 
 ## [Unreleased]
 
+### Removed
+
+- BREAKING: The 14 domain plugins (`ccds-saas`, `ccds-ai`, `ccds-fintech`, …) and their ~85 skills, `deploy-checklist`, `api-design` and the `common-*` skills are gone (ADR-0023). A usage audit found none of them had ever been invoked. If you installed one, `claude plugin uninstall ccds-<pack>@ccds` after updating the marketplace. Everything is preserved under the `archive/full-roster` tag.
+- BREAKING: The `ccds` CLI, the bash and PowerShell installers, the `.deb`/`.rpm` packages and the release ZIP are gone; the plugin marketplace is the only install route. An existing `~/.claude/playbook` install and the `# >>> ccds >>>` block in `~/.claude/CLAUDE.md` are no longer maintained and can be deleted.
+- BREAKING: Windows is no longer supported. The guard and loop hooks run on Linux and macOS.
+
 ### Changed
 
+- `ccds-core` now ships 4 agents (`pr-code-reviewer`, `secure-auditor`, `plan-architect`, `test-writer-runner`) and 5 skills. Their handoff lists no longer point at agents or skills that do not ship.
+- Releases are a tag and release notes only; no files are attached.
+- Working inside this repository no longer loads a second, project-scoped copy of the agents next to the plugin's: agent sources moved from `.claude/agents/` to `agents/`.
 - The marketplace and every plugin manifest now name the publisher, Onward Investment LLC, as owner instead of a person. Decision records and changelog history no longer carry personal names, a workstation hostname, or the names of unrelated repositories.
 - `eval-loop-compliance.py --record` no longer writes the machine's real hostname into the public baseline. It records the `CCDS_EVAL_HOST` label (default `local`) instead.
+
+### Fixed
+
+- The marketplace build test restored the generated tree with `git checkout`, silently reverting any uncommitted regeneration; it now regenerates instead.
+
+### Infrastructure
+
+- `lint-playbook.py` gains a `well-formed` check (BOM, frontmatter, name/file match) replacing the removed `verify-agents` scripts, and fails on any reference to an archived agent, pack or skill. The catalog, CLI-parity and release-parity checks are gone with what they guarded.
+- The 4,273-line test module is split into eight modules under 600 lines each; the guard matrix is shared by the attended and unattended classes through mixins, so the unattended class still reruns all 49 attended cases.
+- CI drops the Windows, PSScriptAnalyzer, verify-agents and routing-eval jobs.
 
 ## [0.19.2] - 2026-11-17
 

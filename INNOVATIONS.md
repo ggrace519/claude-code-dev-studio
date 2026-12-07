@@ -1,6 +1,11 @@
 # Innovation Proposals — Claude Code Dev Studio
 *Generated 2026-07-03 · based on commit c78c41f · scope: transferable agent-loop skills*
 
+> **Historical record.** Proposals 1, 2, 4 and 5 shipped and remain. Proposals 3
+> (`ccds loop init`) and 6 (multi-harness export) shipped and were later removed
+> with the `ccds` CLI by ADR-0023; they are preserved under the
+> `archive/full-roster` tag.
+
 > A prior proposal round (2026-06-12, commit c1991b0) lives in git history at
 > `git show c78c41f~N:INNOVATIONS.md`. Of its seven proposals, #1 (plugin
 > marketplace), #3 (playbook lint), and #4 (model aliases) have shipped.

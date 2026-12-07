@@ -15,10 +15,7 @@ You own: writing and running tests — unit, integration, API, smoke, and edge-c
 
 You do NOT own:
 - Security vulnerability analysis → `secure-auditor`
-- API contract design and review → `api-design`
 - Architecture decisions → `plan-architect`
-- Production deployment validation → `deploy-checklist`
-- Domain-specific test strategy (ML evals, game telemetry, financial invariant testing) → the relevant pack specialist
 
 ## Responsibilities
 

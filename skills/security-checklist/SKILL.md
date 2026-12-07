@@ -83,7 +83,6 @@ rules per stack):
   self-check, not the exploit-scenario analysis a finding deserves
 
 ---
-*Related: `code-review-checklist` (general review dimensions), `api-design`
-(boundary validation), `common-privacy` (data-exposure handling) · pulled by any
-domain agent; the `secure-auditor` agent runs the full audit · output/ADR format:
+*Related: `code-review-checklist` (general review dimensions) · pulled by any
+agent for self-review; the `secure-auditor` agent runs the full audit · output/ADR format:
 `playbook-conventions`*

@@ -1,6 +1,6 @@
 ---
 name: playbook-conventions
-description: Shared output structure, handoff protocol, and ADR format for Claude Code Dev Studio agents and skills. Use proactively when a domain agent or skill is producing deliverables, handing work off, or recording a decision.
+description: Shared output structure, handoff protocol, and ADR format for Claude Code Dev Studio agents and skills. Use proactively when an agent or skill is producing deliverables, handing work off, or recording a decision.
 ---
 
 # Playbook Conventions
@@ -24,9 +24,9 @@ You run as a subagent (or in the main loop). **Subagents cannot spawn other agen
 they can only invoke skills.
 
 - **To reach sibling expertise** — invoke the relevant skill with the Skill tool
-  (e.g. a SaaS task pulls `saas-billing` + `saas-auth-sso`). You may pull several.
+  (e.g. a review pulls `code-review-checklist` + `security-checklist`). You may pull several.
 - **To engage another agent** (`plan-architect`, `secure-auditor`, `pr-code-reviewer`,
-  `test-writer-runner`, `deploy-checklist`, or another domain agent) — you cannot call
+  or `test-writer-runner`) — you cannot call
   it directly; return to the orchestrator and name the agent and why.
 - **After implementation** — route code through `pr-code-reviewer`; escalate
   security-sensitive changes to `secure-auditor`; verify behavior with
