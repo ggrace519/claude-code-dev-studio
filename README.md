@@ -44,8 +44,8 @@ container, guard or no guard.
 **Unattended sessions (ADR-0015).** A hook "ask" forces a prompt even in
 bypassPermissions mode, which would stall an unattended loop forever. In any
 auto-accept permission mode, or with `CCDS_GUARD_UNATTENDED=1`, the guard's
-ask-gates go to a fresh-context LLM adjudicator instead. ALLOW proceeds and is
-logged; anything else, including adjudicator failure or timeout, becomes a deny
+ask-gates go to a fresh-context LLM adjudicator instead. ALLOW proceeds, and
+the verdict is kept in the transcript as a system message; anything else, including adjudicator failure or timeout, becomes a deny
 the session can route around. Override the judge with
 `CCDS_GUARD_ADJUDICATOR_CMD` (default: headless
 `claude -p --model haiku --safe-mode --strict-mcp-config --tools ""`) and

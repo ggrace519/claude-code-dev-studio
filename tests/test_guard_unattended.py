@@ -1,5 +1,6 @@
 """ccds-guard unattended path (ADR-0015): the adjudicator replaces the prompt."""
 
+import json
 import ast
 import os
 import shutil
@@ -59,11 +60,14 @@ class TestGuardUnattended(GuardPathCases, GuardCommandCases, GuardCase):
                 r = self.unattended(self.BASH_INSTALL,
                                     "print('ALLOW: known package')", mode)
                 self.assertEqual(r.returncode, 0, r.stderr)
-                self.assertEqual(r.stdout.strip(), "",
-                                 "never an 'allow' JSON — the guard only "
-                                 "withdraws its own ask")
-                self.assertIn("adjudicated ALLOW", r.stderr)
-                self.assertIn("known package", r.stderr)
+                # Stderr on exit 0 reaches only the debug log, so the audit
+                # trail is a systemMessage — and nothing that grants: the
+                # guard only withdraws its own ask.
+                out = json.loads(r.stdout)
+                self.assertEqual(set(out), {"systemMessage"},
+                                 "never a permissionDecision on ALLOW")
+                self.assertIn("adjudicated ALLOW", out["systemMessage"])
+                self.assertIn("known package", out["systemMessage"])
 
     def test_deny_verdict_blocks_with_reason(self):
         r = self.unattended(self.BASH_INSTALL, "print('DENY: looks invented')")

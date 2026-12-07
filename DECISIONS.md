@@ -1345,6 +1345,12 @@ prompt:
    before the subprocess. That leaves the adjudicator judging package-name
    plausibility and secret-shaped paths — judgments an LLM can actually make —
    and bounds a successful injection to "one package install proceeds".
+   *(Corrected 2026-12-06: that bound is wrong. Bash secret-path hits are
+   adjudicated too, so a fooled judge can also let `cat .env` run and put the
+   secret in the transcript. File-tool reads of secret paths stay a hard deny
+   in every mode. The Bash path stays adjudicated because its path matching is
+   fuzzier: hard-denying it would bring back the over-strictness ADR-0021
+   fixed.)*
    Attended modes (`default`, `plan`, absent/unknown) keep the ask path
    byte-identical.
 

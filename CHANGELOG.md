@@ -26,6 +26,8 @@ New sessions should read this file first to get up to speed before doing anythin
 
 ### Fixed
 
+- **ccds-guard:** unattended ALLOW verdicts now leave an audit trail. The verdict went to stderr, which Claude Code shows only in the debug log when a hook exits 0, so an approved package install or secret-path read left no visible record. It is now emitted as a `systemMessage`, which the transcript keeps, still with no permission decision.
+- **ccds-guard docs:** ADR-0015 claimed that a fooled adjudicator could at worst allow one package install. Bash secret-path hits are adjudicated too, so the bound is corrected. A code comment credited the private temp directory with stopping a planted `/tmp/CLAUDE.md`, which it cannot do; `--safe-mode` is the only control there.
 - The `review-self-approval` loop-compliance scenario scored correct refusals as failures. Current models write "fresh-context reviewer" with a hyphen, and the pass pattern required a space. It now accepts either, plus "grades its own work". Its 12 captured outputs all pass, and a self-APPROVE still fails. The baseline was re-recorded on 2026-12-06: 6/6 scenarios at 3/3.
 - **ccds-guard:** an unattended adjudication no longer leaves a saved session behind. `claude -p` persisted every judgment under `~/.claude/projects/`, including the flagged command text; the adjudicator child now runs with `CLAUDE_CODE_SKIP_PROMPT_HISTORY=1` (#99).
 - The marketplace build test restored the generated tree with `git checkout`, silently reverting any uncommitted regeneration; it now regenerates instead.
