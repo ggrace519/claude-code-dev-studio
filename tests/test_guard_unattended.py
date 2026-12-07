@@ -169,6 +169,20 @@ class TestGuardUnattended(GuardPathCases, GuardCommandCases, GuardCase):
                          "recursion-guard env missing: %s" % r.stderr)
         self.assertIn("env ok", r.stderr)
 
+    def test_adjudicator_child_does_not_persist_its_session(self):
+        """#99: `claude -p` saves every session to ~/.claude/projects by
+        default, so each judgment left a transcript of the flagged command
+        behind. The child env must carry CLAUDE_CODE_SKIP_PROMPT_HISTORY=1 —
+        an env var, not a flag, so it survives a custom adjudicator command
+        and an older CLI ignores it instead of failing to start."""
+        r = self.unattended(
+            self.BASH_INSTALL,
+            "import os\n"
+            "ok = os.environ.get('CLAUDE_CODE_SKIP_PROMPT_HISTORY') == '1'\n"
+            "print('ALLOW: no persistence' if ok else 'DENY: session persisted')")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("no persistence", r.stderr)
+
     def test_only_an_exact_one_line_allow_verdict_proceeds(self):
         """Review finding 2026-08-07 (reproduced): the old prefix match read
         `Allow me to explain: ... I do NOT approve it` as ALLOW and let the

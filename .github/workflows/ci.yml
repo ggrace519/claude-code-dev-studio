@@ -73,3 +73,7 @@ jobs:
         with:
           scandir: './'
           severity: warning
+          # The action's default is "stable": the newest ShellCheck release,
+          # whose new rules can turn CI red with no change in this repo
+          # (v0.12.0, 2026-12-03, added SC2336/SC2337). Bump deliberately.
+          version: v0.12.0
