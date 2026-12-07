@@ -30,6 +30,7 @@ New sessions should read this file first to get up to speed before doing anythin
 - `lint-playbook.py` gains a `well-formed` check (BOM, frontmatter, name/file match) replacing the removed `verify-agents` scripts, and fails on any reference to an archived agent, pack or skill. The catalog, CLI-parity and release-parity checks are gone with what they guarded.
 - The 4,273-line test module is split into eight modules under 600 lines each; the guard matrix is shared by the attended and unattended classes through mixins, so the unattended class still reruns all 49 attended cases.
 - CI drops the Windows, PSScriptAnalyzer, verify-agents and routing-eval jobs.
+- ShellCheck is pinned to a release commit instead of the action's `master` branch. A ShellCheck release added rules (SC2336, SC2337) mid-cycle and turned CI red on pull requests that touched no shell code; Dependabot now proposes the bump instead.
 
 ## [0.19.2] - 2026-11-17
 
