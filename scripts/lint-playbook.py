@@ -2,46 +2,29 @@
 """
 lint-playbook.py — semantic lint for the playbook's own invariants.
 
-verify-agents checks that files are well-formed (BOM, kebab-case, frontmatter).
-This linter checks that what the files SAY is true:
+Checks that the shipped agents and skills are well-formed and that what they
+SAY is true:
 
-  1. skill-refs        Every `<pack>-*` / cross-cutting skill referenced in an
-                       agent body exists as skills/<name>/SKILL.md.
-  2. reverse-refs      Every project-scoped skill is referenced by its domain
-                       agent's body (the "Skills you compose" manifest).
-  3. catalog-fresh     catalog.json is byte-identical to what build-catalog.py
-                       regenerates (CLAUDE.md: "Regenerate catalog.json ...
-                       after any change").
-  4. url-consistency   All repo URLs use the canonical GitHub owner. Historical
-                       records (DECISIONS.md, CHANGELOG.md) are exempt.
-  5. description-style CLAUDE.md conventions: one-line descriptions, no
-                       <example> blocks, no literal \\n escapes, <= 400 chars.
-  6. model-values      Agent model is a tier alias (opus/sonnet/haiku/inherit).
-                       Dated IDs (claude-opus-4-7, ...) rot and are errors.
-  7. token-budget      Always-on agent descriptions stay within budget (~chars/4
-                       estimate). Warn-only: the budget is advisory.
-  8. skill-voice       Skill bodies carry no agent-era language (persona,
-                       ownership blocks, orchestrator choreography, per-skill
-                       Output Format). See docs/skill-authoring.md.
-  9. process-skill     loop-* process skills carry the compliance layer:
-                       trigger-style description ("Use when/before/after ..."),
-                       exactly one '## Iron law' section, and a
-                       '## Rationalizations' table (ADR-0010,
-                       docs/skill-authoring.md "Process skills").
- 10. cli-parity        bin/ccds.sh and bin/ccds.ps1 dispatch the same command
-                       set ("fixes and releases should be for every outlet") —
-                       a command added to one dispatcher must ship in the
-                       other, in the same PR. Skipped when a tree ships
-                       neither dispatcher (test fixtures).
- 12. release-parity   build-release.sh (.deb/.rpm) and build-release.ps1 (ZIP)
-                       stage the same payload, minus a declared Windows-only
-                       set — the two lists are hand-maintained and had already
-                       drifted six files apart. Skipped when a tree ships
-                       neither builder (test fixtures).
- 11. marketplace-fresh plugins/ + marketplace.json are byte-identical to what
-                       build-marketplace.py regenerates — catches skill edits
-                       that forget the regen locally, instead of in CI.
-                       Skipped when the tree has no plugins/ (test fixtures).
+  well-formed        No UTF-8 BOM (ADR-0001), kebab-case names, frontmatter
+                     with non-empty name + description, name matches the file.
+  skill-refs         Every skill/agent named in backticks in an agent or skill
+                     body exists, and no body still points at a removed agent,
+                     pack or skill (ADR-0023).
+  url-consistency    All repo URLs use the canonical GitHub owner. Historical
+                     records (DECISIONS.md, CHANGELOG.md) are exempt.
+  description-style  One-line descriptions, no <example> blocks, no literal \\n
+                     escapes, <= 400 chars.
+  model-values       Agent model is a tier alias (opus/sonnet/haiku/inherit).
+  token-budget       Always-on agent descriptions stay within budget. Warn-only.
+  agent-colors       Agent color is one of the eight documented names.
+  skill-voice        Skill bodies carry no agent-era language (persona,
+                     ownership blocks, orchestrator choreography).
+  process-skill      loop-* skills carry a trigger-style description, exactly
+                     one '## Iron law' and a '## Rationalizations' table
+                     (ADR-0010, docs/skill-authoring.md "Process skills").
+  marketplace-fresh  plugins/ + marketplace.json match what
+                     build-marketplace.py regenerates. Skipped when the tree
+                     has no plugins/ (test fixtures).
 
 Exit codes: 0 = pass (warnings allowed), 1 = one or more errors, 2 = config error.
 
@@ -49,28 +32,30 @@ Usage:
     python3 scripts/lint-playbook.py [repo-root]
 """
 
-import json
 import os
 import re
 import subprocess
 import sys
-import tempfile
 
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 REPO_ROOT = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(SCRIPT_DIR))
 
-AGENTS_DIR = os.path.join(REPO_ROOT, ".claude", "agents")
+AGENTS_DIR = os.path.join(REPO_ROOT, "agents")
 SKILLS_DIR = os.path.join(REPO_ROOT, "skills")
-CATALOG = os.path.join(REPO_ROOT, "catalog.json")
 
 CANONICAL_OWNER = "ggrace519"
 REPO_NAME = "claude-code-dev-studio"
 # Files that record history verbatim and must not be retroactively altered.
-URL_EXEMPT = {"DECISIONS.md", "CHANGELOG.md", "INNOVATIONS.md", "DEMO.md"}
-URL_SCAN_EXT = {".md", ".sh", ".ps1", ".py", ".json"}
+URL_EXEMPT = {"DECISIONS.md", "CHANGELOG.md", "INNOVATIONS.md"}
+URL_SCAN_EXT = {".md", ".sh", ".py", ".json"}
 
-PACKS = {"saas", "ai", "infra", "game", "mobile", "dataplat", "ecom", "fintech",
-         "devtool", "desktop", "ext", "embed", "media", "orch"}
+# Removed by ADR-0023 (archived under the archive/full-roster tag). A body that
+# still names one of these points users at something that no longer ships.
+ARCHIVED_PACKS = {"saas", "ai", "infra", "game", "mobile", "dataplat", "ecom",
+                  "fintech", "devtool", "desktop", "ext", "embed", "media", "orch",
+                  "common"}
+ARCHIVED_NAMES = {"deploy-checklist", "api-design", "sync-agents"}
+KEBAB_RE = re.compile(r'^[a-z0-9]+(-[a-z0-9]+)*$')
 MODEL_ALIASES = {"opus", "sonnet", "haiku", "inherit"}
 DESC_MAX_CHARS = 400
 AGENT_DESC_TOKEN_BUDGET = 1300  # chars/4 estimate; advertised ~850 real tokens
@@ -111,48 +96,47 @@ def skill_dirs():
                   if os.path.isfile(os.path.join(SKILLS_DIR, d, "SKILL.md")))
 
 
-# --- 1 + 2: skill cross-references -----------------------------------------
-def check_skill_refs():
-    skills = set(skill_dirs())
-    agents = {f[:-3] for f in agent_files()}
-    prefix_re = re.compile(r'^(' + '|'.join(sorted(PACKS)) + r'|common|loop)-')
-
-    for fname in agent_files():
-        body = read(os.path.join(AGENTS_DIR, fname))
-        refs = set(re.findall(r'`([a-z0-9]+(?:-[a-z0-9]+)+)`', body))
-        for ref in sorted(refs):
-            if ref in skills or ref in agents:
-                continue
-            if prefix_re.match(ref):
-                err("skill-refs", f"{fname} references `{ref}` but skills/{ref}/SKILL.md does not exist")
-
-    for skill in sorted(skills):
-        pack = skill.split("-", 1)[0]
-        if pack not in PACKS:
-            continue  # cross-cutting skills have no single owning agent
-        agent_path = os.path.join(AGENTS_DIR, f"{pack}-architect.md")
-        if not os.path.isfile(agent_path):
-            err("reverse-refs", f"skills/{skill} belongs to pack '{pack}' but {pack}-architect.md is missing")
-            continue
-        if skill not in read(agent_path):
-            err("reverse-refs", f"skills/{skill} is not referenced in {pack}-architect.md (skill manifest drift)")
-
-
-# --- 3: catalog freshness ---------------------------------------------------
-def check_catalog_fresh():
-    if not os.path.isfile(CATALOG):
-        err("catalog-fresh", "catalog.json is missing")
+# --- well-formed: what Claude Code needs to load the file at all ------------
+def _check_file(path, label, expected_name):
+    raw = open(path, "rb").read()
+    if raw.startswith(b"\xef\xbb\xbf"):
+        err("well-formed", f"{label}: UTF-8 BOM -- Claude Code skips the frontmatter (ADR-0001)")
         return
-    with tempfile.NamedTemporaryFile(suffix=".json", delete=False) as tmp:
-        tmp_path = tmp.name
-    try:
-        subprocess.run(
-            [sys.executable, os.path.join(SCRIPT_DIR, "build-catalog.py"), REPO_ROOT, tmp_path],
-            check=True, capture_output=True)
-        if read(CATALOG) != read(tmp_path):
-            err("catalog-fresh", "catalog.json is stale — run: python3 scripts/build-catalog.py")
-    finally:
-        os.unlink(tmp_path)
+    if not KEBAB_RE.match(expected_name):
+        err("well-formed", f"{label}: name '{expected_name}' is not lowercase kebab-case")
+    fm = frontmatter(raw.decode("utf-8"))
+    if fm is None:
+        err("well-formed", f"{label}: missing '---' frontmatter block")
+        return
+    name, desc = field(fm, "name"), field(fm, "description")
+    if not desc:
+        err("well-formed", f"{label}: frontmatter has no description")
+    if name != expected_name:
+        err("well-formed", f"{label}: frontmatter name '{name}' does not match '{expected_name}'")
+
+
+def check_well_formed():
+    for f in agent_files():
+        _check_file(os.path.join(AGENTS_DIR, f), f"agents/{f}", f[:-3])
+    for d in skill_dirs():
+        _check_file(os.path.join(SKILLS_DIR, d, "SKILL.md"), f"skills/{d}", d)
+
+
+# --- skill-refs: backticked agent/skill names resolve -------------------------
+def _is_archived(ref):
+    return (ref in ARCHIVED_NAMES or ref.endswith("-architect") and ref != "plan-architect"
+            or ref.split("-", 1)[0] in ARCHIVED_PACKS)
+
+
+def check_skill_refs():
+    known = set(skill_dirs()) | {f[:-3] for f in agent_files()}
+    bodies = [(f"agents/{f}", os.path.join(AGENTS_DIR, f)) for f in agent_files()]
+    bodies += [(f"skills/{d}", os.path.join(SKILLS_DIR, d, "SKILL.md")) for d in skill_dirs()]
+    for label, path in bodies:
+        refs = set(re.findall(r'`([a-z0-9]+(?:-[a-z0-9]+)+)`', read(path)))
+        for ref in sorted(refs - known):
+            if _is_archived(ref) or ref.startswith("loop-"):
+                err("skill-refs", f"{label} references `{ref}`, which does not ship (ADR-0023)")
 
 
 # --- 4: URL consistency ------------------------------------------------------
@@ -180,8 +164,7 @@ def check_urls():
 # Skills are reference material, not actors (docs/skill-authoring.md). These
 # phrases are migration debt from ADR-0007. Warn-level until the skill-content
 # conversion lands everywhere, then promote to error.
-SKILL_VOICE_EXEMPT = {"playbook-conventions",  # documents the handoff protocol
-                      "sync-agents"}           # procedural meta-skill
+SKILL_VOICE_EXEMPT = {"playbook-conventions"}  # documents the handoff protocol
 SKILL_VOICE_PATTERNS = [
     ("orchestrator choreography", re.compile(r'\borchestrator\b', re.IGNORECASE)),
     ("'You do NOT own' handoff block", re.compile(r'You do NOT own')),
@@ -225,72 +208,6 @@ def check_process_skills():
                 f"skills/{d}: needs exactly one '## Iron law' section (found {laws}) — two laws is zero laws")
         if not re.search(r'^## Rationalizations\s*$', body, re.MULTILINE):
             err("process-skill", f"skills/{d}: missing the '## Rationalizations' table")
-
-
-# --- 10: cli-parity ------------------------------------------------------------
-# The two dispatchers must expose the same command surface forever ("fixes and
-# releases should be for every outlet"). Both parsers anchor to the real
-# dispatch structures — the bash `elif [[ "$COMMAND" == "..." ]]` chain and the
-# PowerShell `switch ($Command)` block — and tolerate whitespace/formatting.
-# version/help are handled before either structure and are exempt by design.
-BASH_DISPATCH_RE = re.compile(
-    r'\[\[\s*"\$COMMAND"\s*==\s*"([a-z][a-z0-9-]*)"\s*\]\]\s*;?\s*then')
-PS1_CASE_LABEL_RE = re.compile(r"^\s*'([a-z][a-z0-9-]*)'\s*\{", re.MULTILINE)
-PS1_SWITCH_RE = re.compile(r'switch\s*\(\s*\$Command\s*\)\s*\{')
-
-
-def parse_bash_commands(path):
-    return set(BASH_DISPATCH_RE.findall(read(path)))
-
-
-def parse_ps1_commands(path):
-    src = read(path)
-    m = PS1_SWITCH_RE.search(src)
-    if m is None:
-        return None
-    # Take the balanced-brace region of the switch statement, then collect its
-    # quoted case labels ('default' is unquoted and thus ignored).
-    start = m.end() - 1
-    depth = 0
-    end = len(src)
-    for i in range(start, len(src)):
-        if src[i] == "{":
-            depth += 1
-        elif src[i] == "}":
-            depth -= 1
-            if depth == 0:
-                end = i + 1
-                break
-    return set(PS1_CASE_LABEL_RE.findall(src[start:end]))
-
-
-def check_cli_parity():
-    bash_path = os.path.join(REPO_ROOT, "bin", "ccds.sh")
-    ps1_path = os.path.join(REPO_ROOT, "bin", "ccds.ps1")
-    if not os.path.isfile(bash_path) and not os.path.isfile(ps1_path):
-        return  # fixture/library-only trees ship no dispatchers
-    if not os.path.isfile(bash_path):
-        err("cli-parity", "bin/ccds.ps1 present but bin/ccds.sh is missing")
-        return
-    if not os.path.isfile(ps1_path):
-        err("cli-parity", "bin/ccds.sh present but bin/ccds.ps1 is missing")
-        return
-    bash_cmds = parse_bash_commands(bash_path)
-    ps1_cmds = parse_ps1_commands(ps1_path)
-    if not bash_cmds:
-        err("cli-parity", 'could not parse any commands from the bin/ccds.sh '
-                          'dispatch chain (elif [[ "$COMMAND" == "..." ]])')
-        return
-    if not ps1_cmds:
-        err("cli-parity", "could not parse any commands from the bin/ccds.ps1 "
-                          "switch ($Command) dispatch block")
-        return
-    for cmd in sorted(bash_cmds - ps1_cmds):
-        err("cli-parity", f"command '{cmd}' is dispatched in bin/ccds.sh but missing "
-                          f"from bin/ccds.ps1 — CLI changes ship in both dispatchers")
-    for cmd in sorted(ps1_cmds - bash_cmds):
-        err("cli-parity", f"command '{cmd}' is dispatched in bin/ccds.ps1 but missing "
-                          f"from bin/ccds.sh — CLI changes ship in both dispatchers")
 
 
 # --- 11: marketplace freshness -------------------------------------------------
@@ -345,7 +262,7 @@ def check_descriptions_and_models():
     for path, label, is_agent in items:
         fm = frontmatter(read(path))
         if fm is None:
-            continue  # verify-agents owns this failure
+            continue  # well-formed reports this
         desc = field(fm, "description")
         if "<example>" in desc:
             err("description-style", f"{label}: description contains an <example> block")
@@ -366,44 +283,6 @@ def check_descriptions_and_models():
              f"always-on agent descriptions ≈ {est_tokens} tokens (budget {AGENT_DESC_TOKEN_BUDGET}); trim descriptions")
 
 
-# --- 12: release-parity ---------------------------------------------------------
-# The two release builders stage the payload from independent, hand-maintained
-# lists with no cross-check, and they had already drifted six files apart: the
-# packages shipped bin/ccds.ps1 WITHOUT scripts/Sync-AgentPacks.ps1 (a
-# dispatcher that could only print "Cannot locate Sync-AgentPacks.ps1") and no
-# bash completion at all, while the ZIP shipped both.
-#
-# The contract: the ZIP payload is the deb payload plus a declared set of
-# Windows-only files. Adding a cross-platform file to one builder then fails
-# here; adding a Windows-only one requires declaring it below.
-WINDOWS_ONLY_PAYLOAD = {
-    "bin/ccds.ps1",
-    "scripts/Sync-AgentPacks.ps1",
-    "scripts/Verify-Agents.ps1",
-    "scripts/ccds-completion.ps1",
-    "scripts/claude-completion.ps1",
-}
-# `cp [-r] "$REPO_ROOT/<src>" "$PKG_ROOT/<dst>"` — a trailing slash on the
-# destination means "keep the source basename", as cp itself does.
-DEB_COPY_RE = re.compile(
-    r'cp (?:-r )?"\$REPO_ROOT/([^"]+)"\s+"\$PKG_ROOT/([^"]*)"')
-PS_COPY_RE = re.compile(r"Src = '([^']+)'\s*;\s*Dst = '([^']+)'")
-
-
-def _deb_payload(src):
-    out = set()
-    for m in DEB_COPY_RE.finditer(src):
-        source, dest = m.group(1), m.group(2)
-        if dest == "" or dest.endswith("/"):
-            dest += source.rstrip("/").split("/")[-1]
-        out.add(dest.replace("\\", "/").lstrip("./"))
-    return out
-
-
-def _zip_payload(src):
-    return {m.group(2).replace("\\", "/") for m in PS_COPY_RE.finditer(src)}
-
-
 AGENT_COLORS = ("red", "blue", "green", "yellow", "purple", "orange", "pink", "cyan")
 
 
@@ -419,46 +298,17 @@ def check_agent_colors():
                 f"{', '.join(AGENT_COLORS)} -- Claude Code ignores it")
 
 
-def check_release_parity():
-    sh_path = os.path.join(REPO_ROOT, "build-release.sh")
-    ps_path = os.path.join(REPO_ROOT, "build-release.ps1")
-    if not os.path.isfile(sh_path) or not os.path.isfile(ps_path):
-        return  # fixture trees ship no builders
-    deb = _deb_payload(read(sh_path))
-    zipped = _zip_payload(read(ps_path))
-    if not deb or not zipped:
-        err("release-parity",
-            "could not parse a payload from build-release.sh (cp \"$REPO_ROOT/…\" "
-            "\"$PKG_ROOT/…\") or build-release.ps1 ($copyMap Src/Dst rows)")
-        return
-    for path in sorted(zipped - deb - WINDOWS_ONLY_PAYLOAD):
-        err("release-parity",
-            f"'{path}' is staged into the ZIP but not the .deb/.rpm — add it to "
-            f"build-release.sh, or declare it in WINDOWS_ONLY_PAYLOAD if it is "
-            f"Windows-only")
-    for path in sorted(deb - zipped):
-        err("release-parity",
-            f"'{path}' is staged into the .deb/.rpm but not the ZIP — add it to "
-            f"build-release.ps1's $copyMap")
-    for path in sorted(WINDOWS_ONLY_PAYLOAD & deb):
-        err("release-parity",
-            f"'{path}' is declared Windows-only but the .deb/.rpm stages it — "
-            f"remove it from build-release.sh or from WINDOWS_ONLY_PAYLOAD")
-
-
 def main():
     for d in (AGENTS_DIR, SKILLS_DIR):
         if not os.path.isdir(d):
             print(f"ERROR: not found: {d}", file=sys.stderr)
             return 2
 
+    check_well_formed()
     check_skill_refs()
-    check_catalog_fresh()
     check_urls()
     check_skill_voice()
     check_process_skills()
-    check_cli_parity()
-    check_release_parity()
     check_agent_colors()
     check_marketplace_fresh()
     check_descriptions_and_models()

@@ -83,5 +83,5 @@ End with one of: `APPROVE`, `APPROVE WITH NITS`, `REQUEST CHANGES`.
 ---
 *Related: `security-checklist` (security dimension in depth), `loop-review`
 (fresh-context dispatch mechanics), `playbook-conventions` (output/ADR format) ·
-pulled by any domain agent for self-review; the `pr-code-reviewer` agent runs the
+pulled by any agent for self-review; the `pr-code-reviewer` agent runs the
 full-diff review*

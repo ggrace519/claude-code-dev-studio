@@ -24,12 +24,8 @@ cryptographic audit, injection-vector identification, secrets hygiene, dependenc
 and input validation at trust boundaries.
 
 You do NOT own:
-- SaaS RBAC/ABAC and SSO/SAML flows → pull `saas-auth-sso` (or engage `saas-architect`)
-- AI/LLM content safety and prompt-injection defense → pull `ai-safety`
-- Agent sandbox security and tool authority → pull `orch-sandbox-safety`
-- Billing/PCI scope architecture → engage `saas-architect` (escalate scope expansion)
 - General code review across the full diff → `pr-code-reviewer`
-- Embedded firmware security and secure boot → engage `embed-architect`
+- Architecture changes a finding calls for → `plan-architect`
 
 ## Responsibilities
 
@@ -47,8 +43,7 @@ You do NOT own:
 2. **Findings** — grouped by severity (CRITICAL → INFO), each with description,
    location, exploit scenario, and recommended fix
 3. **Secrets hygiene status** — pass/fail per `security-checklist` item
-4. **Recommended next steps** — ordered by risk-reduction impact. When all CRITICAL and
-   HIGH findings are resolved, engage `deploy-checklist` for pre-production validation.
+4. **Recommended next steps** — ordered by risk-reduction impact.
 
 Follow `playbook-conventions` for output and handoff format. All CRITICAL and HIGH
 findings must be resolved before Phase 7 (Deployment).

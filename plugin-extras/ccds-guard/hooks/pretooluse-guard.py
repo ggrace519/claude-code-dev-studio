@@ -38,10 +38,11 @@ auto, dontAsk, bypassPermissions) or CCDS_GUARD_UNATTENDED=1, ask-tier hits
 are routed to a fresh-context LLM adjudicator (CCDS_GUARD_ADJUDICATOR_CMD,
 default headless `claude -p` with built-in tools AND MCP servers disabled)
 instead of prompting:
-  ALLOW verdict -> the guard steps aside silently (exit 0 — never an
-                   "allow" JSON: the guard must not grant permissions Claude
-                   Code's own flow would have prompted for), stderr notes
-                   the verdict for the transcript;
+  ALLOW verdict -> the guard steps aside (exit 0 — never a
+                   permissionDecision: the guard must not grant permissions
+                   Claude Code's own flow would have prompted for) and emits
+                   the verdict as a systemMessage, which the transcript keeps
+                   (stderr on exit 0 reaches only the debug log);
   anything else -> deny (exit 2). DENY verdicts, garbage output, non-zero
                    exit, timeout, and a missing CLI all fail toward deny —
                    the ask tier already flagged risk, and a deny feeds the
@@ -267,31 +268,6 @@ def _load_rules_file(path, rules, operator=False):
             complain(n, "unknown rule category")
 
 
-def _split_cmd(cmd):
-    """Split an adjudicator command line, correctly on Windows too.
-
-    `shlex.split` defaults to POSIX mode, where a backslash is an escape
-    character — so on Windows every absolute path in
-    CCDS_GUARD_ADJUDICATOR_CMD was silently destroyed
-    (`C:\\Python314\\python.exe` -> `C:Python314python.exe`), the adjudicator
-    could never start, and every unattended ask-gate hit denied. The documented
-    way to override the judge was therefore broken on Windows; only the default
-    command survived, and only because it contains no backslashes.
-
-    Non-POSIX mode keeps backslashes but also keeps the surrounding quotes as
-    part of the token, which would turn `--tools ""` into a literal `""`
-    argument instead of an empty string — so strip one matched pair.
-    """
-    if os.name != "nt":
-        return shlex.split(cmd)
-    out = []
-    for tok in shlex.split(cmd, posix=False):
-        if len(tok) >= 2 and tok[0] == tok[-1] and tok[0] in "\"'":
-            tok = tok[1:-1]
-        out.append(tok)
-    return out
-
-
 def _norm(path):
     """Slash-normalize and collapse ./.. so traversal can't dodge the rules."""
     return posixpath.normpath(path.replace("\\", "/"))
@@ -329,6 +305,12 @@ def _adjudicate(tool, detail, reasons):
     timeout = min(max(timeout, 1.0), MAX_ADJUDICATOR_TIMEOUT)
     env = dict(os.environ)
     env["CCDS_GUARD_DISABLE"] = "1"  # the adjudicator must never recurse
+    # `claude -p` saves every session to ~/.claude/projects by default, so each
+    # judgment would leave a transcript of the flagged command behind (#99).
+    # An env var, not --no-session-persistence: it survives a custom
+    # CCDS_GUARD_ADJUDICATOR_CMD, and an older CLI ignores it instead of
+    # failing to start (which would turn every adjudication into a deny).
+    env["CLAUDE_CODE_SKIP_PROMPT_HISTORY"] = "1"
     env.pop("CCDS_GUARD_UNATTENDED", None)
     # Project identity out of the child: cwd alone did not do it — Claude Code
     # keys off CLAUDE_PROJECT_DIR, and a judge that knows the repo invents
@@ -342,15 +324,17 @@ def _adjudicate(tool, detail, reasons):
     # gets NO repo context (live test 2026-08-07: run from the project dir it
     # read the branch name and invented a justifying intent for a settings
     # write). Fresh context is the point — it judges the command on its face.
-    # Private, not the shared temp root: CLAUDE.md discovery walks cwd upward,
-    # and /tmp is world-writable — the guard itself permits writes there, so
-    # the very model being judged could plant /tmp/CLAUDE.md to instruct its
-    # own judge (review finding 2026-08-07). `--safe-mode` in the default
-    # command is the real fix; the private dir is defense in depth.
+    # Private, not the shared temp root, so nothing the judged model wrote sits
+    # in the judge's own cwd. It does NOT stop a planted /tmp/CLAUDE.md:
+    # CLAUDE.md discovery walks cwd upward, and this dir's parent is /tmp,
+    # which is world-writable and which the guard permits writes to. No parent
+    # is safe (a dir under $HOME walks up into $HOME), so `--safe-mode` in the
+    # default command is the only control for that plant. Keep it in any
+    # custom CCDS_GUARD_ADJUDICATOR_CMD (review findings 2026-08-07, 2026-12-06).
     workdir = tempfile.mkdtemp(prefix="ccds-guard-adj-")
     try:
         proc = subprocess.run(
-            _split_cmd(cmd), input=prompt, capture_output=True,
+            shlex.split(cmd), input=prompt, capture_output=True,
             text=True, timeout=timeout, env=env, cwd=workdir)
     except (OSError, ValueError):
         return False, "adjudicator CLI could not be started (%s)" % cmd
@@ -421,9 +405,13 @@ def _ask(reasons, payload, tool, detail, tamper=False):
     except Exception as exc:  # noqa: BLE001 — deliberate catch-all
         allowed, why = False, "adjudicator raised %s" % type(exc).__name__
     if allowed:
-        sys.stderr.write(
-            "ccds-guard: unattended session — ask-gate hit adjudicated "
-            "ALLOW (%s). Flagged for: %s\n" % (why, "; ".join(reasons)))
+        note = ("ccds-guard: unattended session — ask-gate hit adjudicated "
+                "ALLOW (%s). Flagged for: %s" % (why, "; ".join(reasons)))
+        # The audit trail. Stderr on exit 0 reaches only the debug log, so the
+        # verdict goes out as a systemMessage, which the transcript keeps. No
+        # permissionDecision: the guard withdraws its own ask, it never grants.
+        sys.stdout.write(json.dumps({"systemMessage": note}))
+        sys.stderr.write(note + "\n")
         return 0
     return _deny(
         "ccds-guard: BLOCKED (unattended adjudication) — this session runs "

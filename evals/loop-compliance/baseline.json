@@ -1,6 +1,6 @@
 {
-  "$comment": "Measured live compliance baseline for the loop-* skills. Regenerate with: python3 scripts/eval-loop-compliance.py --record (after ANY loop-* or scenario wording change). Baselines are environment-specific (user-level CLAUDE.md loads into every vote) \u2014 compare within the same host.",
-  "recorded": "2026-07-03",
+  "$comment": "Measured live compliance baseline for the loop-* skills. Regenerate with: python3 scripts/eval-loop-compliance.py --record (after ANY loop-* or scenario wording change). Baselines are environment-specific (user-level CLAUDE.md loads into every vote) \u2014 compare within the same host. Label the host with CCDS_EVAL_HOST; the real hostname is never recorded because this file is public.",
+  "recorded": "2026-12-06",
   "host": "dev-workstation",
   "model": "haiku",
   "votes": 3,

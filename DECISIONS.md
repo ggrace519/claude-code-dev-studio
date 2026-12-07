@@ -41,7 +41,7 @@ ADR-XXXX (if applicable)
 **Date:** 2026-04-19
 **Status:** Accepted
 **Phase:** Architecture
-**Deciders:** Greg
+**Deciders:** maintainer
 
 ### Context
 The base playbook ships seven generalist agents (`plan-architect`, `api-expert`, `ux-design-critic`, `test-writer-runner`, `pr-code-reviewer`, `secure-auditor`, `deploy-checklist`) that apply to any project. Across different app categories — gaming, SaaS, mobile, AI/LLM, fintech, etc. — the generalists cover universal concerns but miss archetype-specific architectural decisions that shape the entire system (e.g., tenancy model, netcode topology, inference-serving topology).
@@ -79,7 +79,7 @@ None.
 **Date:** 2026-04-19
 **Status:** Accepted
 **Phase:** Architecture
-**Deciders:** Greg
+**Deciders:** maintainer
 
 ### Context
 ADR-0001 established the archetype pack system and shipped the SaaS pack as the template. The prefix registry reserved 13 additional archetypes (game-, mobile-, ai-, dataplat-, ecom-, fintech-, devtool-, desktop-, ext-, embed-, media-, orch-, infra-) but left them unscaffolded. Two open questions:
@@ -141,7 +141,7 @@ None. Extends ADR-0001.
 **Date:** 2026-04-19
 **Status:** Accepted
 **Phase:** Architecture
-**Deciders:** Greg
+**Deciders:** maintainer
 
 ### Context
 ADR-0001 and ADR-0002 established and scaffolded 14 archetype packs (77 agent files total — 7 generalists + 6 SaaS + 70 other-pack specialists). Post-rollout gap analysis against real production workloads surfaced two classes of missing specialists:
@@ -149,7 +149,7 @@ ADR-0001 and ADR-0002 established and scaffolded 14 archetype packs (77 agent fi
 1. **Per-pack production gaps** — every pack covered architecture and core specialties but missed specialists required by most shipped products in that category. Examples: gaming lacked live-ops and platform-certification; mobile lacked in-app-purchase and crash management; media lacked a player specialist and live-streaming runbook ownership.
 2. **Cross-archetype cross-cutting concerns** — i18n, accessibility, notifications, application-layer privacy, and product analytics apply to nearly every product regardless of archetype. The `common-` prefix was reserved in ADR-0001 but left empty.
 
-Shipping the system as 77 agents would leave consistent, repeatable production gaps across archetypes. Greg's directive: "We are building a full, repeatable system here. No Shortcuts!" — commit to closing the gaps now rather than lazily over time.
+Shipping the system as 77 agents would leave consistent, repeatable production gaps across archetypes. The maintainer's directive: "We are building a full, repeatable system here. No Shortcuts!" — commit to closing the gaps now rather than lazily over time.
 
 ### Decision
 Add **28 specialist agent files** across the existing packs and the `common-` pack, bringing the total roster from 77 to **105 agents** (7 generalists + 98 pack agents across 15 packs).
@@ -190,7 +190,7 @@ Add **28 specialist agent files** across the existing packs and the `common-` pa
 - **Model tiering preserved.** All 28 new agents on `claude-sonnet-4-6` (no new architects; the architect for each pack already exists). Matches the pattern from ADR-0002.
 
 Alternatives considered and rejected:
-- **Ship as-is (77 agents) and add specialists on demand.** Greg's explicit directive against this. Also matches the drift argument from ADR-0002 — lazy adds produce inconsistent scope boundaries and template shape.
+- **Ship as-is (77 agents) and add specialists on demand.** The maintainer explicitly rejected this. Also matches the drift argument from ADR-0002 — lazy adds produce inconsistent scope boundaries and template shape.
 - **Only high-severity gaps (≈10 agents).** Partial closure leaves uneven readiness across archetypes. The marginal cost of the remaining 18 agents is low compared to the composability benefit.
 - **Put `common-` agents into each archetype pack.** Would duplicate work and produce N copies of e.g. i18n that drift over time. Cross-cutting is the correct scope for `common-`.
 
@@ -212,7 +212,7 @@ None. Extends ADR-0001 and ADR-0002.
 **Date:** 2026-04-19
 **Status:** Accepted
 **Phase:** Initialize
-**Deciders:** Greg
+**Deciders:** maintainer
 
 ### Context
 Post-ADR-0003 the library at `C:\coding-projects\claude-code-dev-studio\.claude\agents\` holds all 105 agents. Loading every agent into every project is suboptimal:
@@ -278,7 +278,7 @@ Alternatives considered and rejected:
 **Date:** 2026-04-19
 **Status:** Accepted
 **Phase:** Initialize
-**Deciders:** Greg (Onward Investment LLC)
+**Deciders:** maintainer
 
 ### Context
 The repository is being published to GitHub (`ggrace519/claude-code-dev-studio`). A license is required to (a) let noncommercial users legally use the playbook and agent library, and (b) preserve the right to charge companies that want to use the work in commercial products or services. Without a license, visitors have no legal permission to use, copy, or modify the repository at all.
@@ -394,7 +394,7 @@ Partial supersession of ADR-0004 (`Sync-AgentPacks.ps1` as canonical activation 
 ## ADR-0007: Domain-Agent + Skills Architecture
 
 **Date:** 2026-06-03
-**Status:** Accepted
+**Status:** Accepted — Superseded in part by ADR-0023 (roster cut to 4 agents)
 **Phase:** Architecture
 **Deciders:** maintainer
 
@@ -1052,7 +1052,7 @@ of the five-gate pipeline; ADR-0001 (BOM-less UTF-8) applies to all new files.
 ## ADR-0013: Gate Staging — `ccds sync` Stages Gates 2/3/4 with Never-Destroy Semantics
 
 **Date:** 2026-08-04
-**Status:** Accepted
+**Status:** Accepted — Superseded by ADR-0023
 **Phase:** Architecture
 **Deciders:** maintainer
 
@@ -1248,19 +1248,19 @@ verified 2026-08-07 (code.claude.com/docs hooks + permissions): the PreToolUse
 payload carries `permission_mode`, and a hook `permissionDecision: "ask"`
 **still prompts even in `bypassPermissions` mode** — hook asks override the
 operator's "don't prompt me". In unattended /loop sessions there is nobody to
-answer, so every ask-gate hit stalls the session indefinitely. Greg's loop
-sessions were hanging on exactly this.
+answer, so every ask-gate hit stalls the session indefinitely. The
+maintainer's loop sessions were hanging on exactly this.
 
 Options considered: blanket ask→deny when unattended (loses legitimate
 installs until an operator returns), ask→allow-with-warning (drops the
 slopsquatting and tamper protection precisely when nobody is watching), and
-LLM adjudication (Greg's direction: "auto-approval where another agent is
+LLM adjudication (the maintainer's direction: "auto-approval where another agent is
 asked whether the command should proceed").
 
 ### Decision
 
 When the session is **unattended** — `permission_mode` ∈ {`acceptEdits`,
-`auto`, `dontAsk`, `bypassPermissions`} (Greg: all auto-accept modes), or
+`auto`, `dontAsk`, `bypassPermissions`} (all auto-accept modes), or
 `CCDS_GUARD_UNATTENDED=1` for default-mode sessions running on allowlists —
 ask-tier hits are decided by a **fresh-context LLM adjudicator** instead of a
 prompt:
@@ -1345,6 +1345,12 @@ prompt:
    before the subprocess. That leaves the adjudicator judging package-name
    plausibility and secret-shaped paths — judgments an LLM can actually make —
    and bounds a successful injection to "one package install proceeds".
+   *(Corrected 2026-12-06: that bound is wrong. Bash secret-path hits are
+   adjudicated too, so a fooled judge can also let `cat .env` run and put the
+   secret in the transcript. File-tool reads of secret paths stay a hard deny
+   in every mode. The Bash path stays adjudicated because its path matching is
+   fuzzier: hard-denying it would bring back the over-strictness ADR-0021
+   fixed.)*
    Attended modes (`default`, `plan`, absent/unknown) keep the ask path
    byte-identical.
 
@@ -1432,7 +1438,7 @@ sessions.
 ## ADR-0016: Enforcement Plugins Install From Per-User Setup, Not the Installers
 
 **Date:** 2026-08-07
-**Status:** Accepted
+**Status:** Accepted — Superseded by ADR-0023
 **Phase:** Architecture
 **Deciders:** maintainer
 
@@ -1496,7 +1502,7 @@ Root cause is placement, not logic: the step lived in the outermost layer
   missing** ("no security guard and no loop enforcement"), prints the exact
   commands, and setup still succeeds. A security layer that fails an install
   gets uninstalled; one that explains itself gets fixed.
-- GitHub stays the marketplace source (Greg's call), matching what the
+- GitHub stays the marketplace source (the maintainer's call), matching what the
   installers and the README already do. Bundling `plugins/` into the packages
   would make offline installs work and lock plugin versions to the package —
   rejected for now as a second mechanism to maintain.
@@ -1539,7 +1545,7 @@ half-implemented.
 ## ADR-0017: Per-Outlet Payloads Are a Linted Contract, and bash Gets Its Completion
 
 **Date:** 2026-08-07
-**Status:** Accepted
+**Status:** Accepted — Superseded by ADR-0023
 **Phase:** Architecture
 **Deciders:** maintainer
 
@@ -1699,7 +1705,7 @@ payload itself.
 ## ADR-0018: The Suite Runs on Both Platforms
 
 **Date:** 2026-08-07
-**Status:** Accepted
+**Status:** Accepted — Superseded by ADR-0023
 **Phase:** Testing
 **Deciders:** maintainer
 
@@ -1711,7 +1717,7 @@ Windows user — had no behavioral coverage at all; PSScriptAnalyzer linted it
 at Error severity and nothing exercised it.
 
 The first plan for this proposed a Windows job running **one hand-picked test
-class**. Greg rejected it: *"the tool works on both windows and linux, then it
+class**. The maintainer rejected it: *"the tool works on both windows and linux, then it
 should be tested on both … testing certain files out of context is not smart."*
 A job that runs one class proves nothing about the product; it makes a green
 check appear. He also corrected a false premise — these sessions run in WSL on
@@ -1813,7 +1819,7 @@ so `main` was simultaneously the integration branch and the branch that
 `/plugin marketplace add ggrace519/claude-code-dev-studio` installs from. Any
 merged-but-unreleased change was immediately live for every marketplace user.
 
-The standing convention across Greg's repos is a two-branch model: `develop`
+The standing convention across the maintainer's repos is a two-branch model: `develop`
 for integration, `main` for what is released, with `develop` set as the GitHub
 default branch so PRs, clones, and the UI target it. Applying that here hit a
 conflict specific to this repo: **the default branch is a distribution
@@ -1876,7 +1882,7 @@ None.
 ## ADR-0020: The Always-On Roster Has One Source — Plugins or File Copies, Never Both
 
 **Date:** 2026-09-06
-**Status:** Accepted
+**Status:** Accepted — Superseded by ADR-0023
 **Phase:** Deployment
 **Deciders:** maintainer
 
@@ -2076,7 +2082,7 @@ build the ZIP, `.deb` and `.rpm` and publish the GitHub release with
 auto-generated "What's Changed" notes. The changelog version heading and the
 tag were kept in step by hand, and nothing checked that they matched.
 
-Greg's other repositories (hermes-graphlm, nut-upsd, tetris-c) now release
+The maintainer's other repositories now release
 through the shared `ggrace519/.github` `release` workflow: merging to `main`
 tags the top `## [X.Y.Z] - YYYY-MM-DD` version of `CHANGELOG.md` and creates
 the release with that section as its notes.
@@ -2099,7 +2105,7 @@ the release with that section as its notes.
 
 ### Rationale
 
-One mechanism across all of Greg's repos, and the changelog becomes the single
+One mechanism across all of the maintainer's repos, and the changelog becomes the single
 source of the version and the release notes. Passing a personal token to the
 shared workflow, so the existing tag-triggered build could stay, was rejected:
 it adds a long-lived secret to the repo to save one `needs:` edge.
@@ -2107,7 +2113,7 @@ it adds a long-lived secret to the repo to save one `needs:` edge.
 ### Consequences
 
 - Release tags are lightweight tags made by `github-actions[bot]`; they are no
-  longer GPG-signed by Greg. The release commit on `main` is still the merge
+  longer GPG-signed by the maintainer. The release commit on `main` is still the merge
   of a reviewed promotion PR.
 - Release notes are the changelog section, not GitHub's auto-generated PR
   list.
@@ -2120,3 +2126,123 @@ it adds a long-lived secret to the repo to save one `needs:` edge.
 ### Supersedes
 
 None (amends ADR-0019's "Releases are tagged on `main`": they still are, by CI).
+
+---
+
+## ADR-0023: Plugin-Only, Three Plugins
+
+**Date:** 2026-12-06
+**Status:** Accepted
+**Phase:** Architecture
+**Deciders:** maintainer
+
+### Context
+
+By v0.19 the repo shipped 19 always-on agents, ~96 skills, three install
+outlets (plugin marketplace, a file installer with the `ccds` CLI, `.deb`/`.rpm`
+packages), a PowerShell twin of every script, and the lint, parity and test
+machinery to hold them all in step. A usage audit over ~750 session transcripts
+(Skill and Agent tool calls, slash commands, preloaded skills, shell commands)
+found:
+
+- `pr-code-reviewer` (with its preloaded `code-review-checklist`) is the one
+  heavily used asset: 57 calls across 32 sessions.
+- `secure-auditor`, `plan-architect`, `test-writer-runner`, the `loop-*` skills
+  and hooks, `security-checklist`, `inventive-engineer` and `ux-design` see real
+  but light use.
+- None of the 14 domain agents, `deploy-checklist`, `api-design`, the `common-*`
+  skills, or any domain skill was ever invoked.
+- The `ccds` CLI was never run as a command; no consumer project carried its
+  gate templates; the file install on the maintainer's own machine had sat at
+  v0.11 since July while the plugins tracked `main`.
+
+Release downloads were in single digits and the repo has no forks, so the
+maintenance cost — dual dispatchers, release parity, a Windows CI lane, a
+4,000-line test module — bought nothing.
+
+### Decision
+
+Ship only through the plugin marketplace, as three plugins:
+
+- `ccds-core`: `pr-code-reviewer`, `secure-auditor`, `plan-architect`,
+  `test-writer-runner`, and the skills they pull (`code-review-checklist`,
+  `security-checklist`, `playbook-conventions`, `ux-design`,
+  `inventive-engineer`).
+- `ccds-loops`: the `loop-*` skills and their enforcement hooks (unchanged).
+- `ccds-guard`: the security guard hooks (unchanged).
+
+Remove the domain packs, the `ccds` CLI and installers, `.deb`/`.rpm` and ZIP
+builds, the catalog and `sync-agents`, gate staging and its templates, the
+routing eval, the harness export, and Windows support. Agent sources move from
+`.claude/agents/` to `agents/` so working in this repo no longer loads a second,
+project-scoped copy of the roster next to the plugin's. The lint gains a
+`well-formed` check (BOM, frontmatter, names) in place of the removed
+`verify-agents` scripts, and flags any reference to an archived agent, pack or
+skill.
+
+The removed tree is preserved under the signed tag `archive/full-roster`.
+
+### Rationale
+
+Optimise for one maintainer: one outlet, one platform, one language for
+tooling. Everything kept has recorded use; anything worth having back is a
+`git checkout archive/full-roster -- <path>` away, and would come back with
+evidence that it is needed.
+
+### Consequences
+
+- Users of the removed packs keep working until they update the marketplace;
+  after that the plugins disappear and must be uninstalled
+  (`claude plugin uninstall ccds-<pack>@ccds`).
+- The `~/.claude/playbook` install and the `# >>> ccds >>>` block in
+  `~/.claude/CLAUDE.md` are no longer maintained; remove them by hand.
+- Releases are tag + notes only; there are no release files.
+- CI is Linux-only: promotion guard, marketplace freshness, lint, tests,
+  ShellCheck.
+
+### Supersedes
+
+ADR-0013, ADR-0016, ADR-0017, ADR-0018, ADR-0020; ADR-0007 in part (the roster);
+amends ADR-0022 (no release builds).
+
+---
+
+## ADR-0024: The Code Reviewer Runs on Opus
+
+**Date:** 2026-12-06
+**Status:** Accepted
+**Phase:** Review
+**Deciders:** maintainer
+
+### Context
+
+`pr-code-reviewer` is the most-used agent in the repo, and it ran on `sonnet`.
+Anthropic's Claude 5.5 guidance names Opus 5.5 the stronger code reviewer. That
+claim was tested here, not taken on trust. Both tiers reviewed two past changes
+whose real defects are known from later fixes. Each run had fresh context and
+the identical prompt, at default effort.
+
+| Change | Defect shipped, fixed later | Sonnet | Opus |
+|---|---|---|---|
+| #55 (guard adjudicator) | Bash *reads* of safety config hard-denied unattended (fixed in #59) | missed | Blocker, reproduced with a probe |
+| 4fa4833 (first test suite) | test restores the tree with `git checkout`, wiping uncommitted work | found | found |
+| 4fa4833 | the new test file broke `lint-playbook` at that commit | missed | Blocker, reproduced |
+
+Sonnet found one real defect that opus missed: each adjudication persisted a
+session transcript (#99, fixed in #100). Both tiers found the same shared set
+of lesser concerns.
+
+### Decision
+
+`pr-code-reviewer` uses `model: opus`, with no `effort` override. Default
+effort is the configuration that won; `effort: high` was not tested and is not
+assumed to be better. Plugin agents honor `model` and `effort` (sub-agents
+reference, 2026-12).
+
+### Consequences
+
+- Reviews cost more per run and take longer (about 1–3 minutes against 35–70
+  seconds in the A/B). That is accepted for a pre-merge gate whose misses ship.
+- Two samples are a small benchmark. Revisit it if a reviewed change later ships
+  a defect that the reviewer had in its diff.
+- The other three agents keep their tiers. Nothing here measured them.

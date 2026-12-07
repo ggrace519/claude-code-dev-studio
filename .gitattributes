@@ -1,21 +1,11 @@
-# Normalize line endings in the repo; per-platform on checkout.
-* text=auto
+# Normalize line endings in the repo; LF on checkout.
+* text=auto eol=lf
 
-# Shell scripts must have LF everywhere (Git Bash + real *nix shells).
+# Shell scripts must have LF everywhere.
 *.sh text eol=lf
 
-# PowerShell scripts: let autocrlf handle checkout. PS 5.1 and 7+ tolerate both.
-*.ps1 text
-
-# Markdown / JSON: text, autocrlf-handled.
 *.md text
 *.json text
-
-# The JIT block injected into ~/.claude/CLAUDE.md must always be LF — the
-# bash installer's awk-based marker matcher is CR-tolerant since v0.6.1, but
-# planting CRLF in users' CLAUDE.md leaves a mixed-ending file and trips
-# any third-party tool that assumes a single line terminator.
-scripts/jit-claude.md text eol=lf
 
 # Binary defensive markers (no binaries currently in repo).
 *.png binary

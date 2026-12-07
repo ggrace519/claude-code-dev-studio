@@ -1,6 +1,3 @@
-# Pack activation manifests (per-consumer-project state, not library state)
-.pack-manifest.json
-
 # OS cruft
 Thumbs.db
 Desktop.ini
@@ -17,10 +14,8 @@ Desktop.ini
 *.tmp
 *.bak
 
-# Release build output (produced by build-release.ps1 / build-release.sh)
+# Local build output (old release builders, archived by ADR-0023)
 dist/
-*.deb
-*.rpm
 
 # Git worktrees
 .worktrees/
@@ -29,7 +24,7 @@ dist/
 __pycache__/
 *.pyc
 
-# Project-staged domain skills (ccds sync / sync-agents output — per-clone state)
+# Per-clone skill copies (left over from the removed sync flow)
 .claude/skills/
 
 # ccds-loops runtime state, written into whatever repo the session runs in:

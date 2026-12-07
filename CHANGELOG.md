@@ -7,6 +7,36 @@ New sessions should read this file first to get up to speed before doing anythin
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-07
+
+### Removed
+- BREAKING: The 14 domain plugins (`ccds-saas`, `ccds-ai`, `ccds-fintech`, …) and their ~85 skills, `deploy-checklist`, `api-design` and the `common-*` skills are gone (ADR-0023). A usage audit found none of them had ever been invoked. If you installed one, `claude plugin uninstall ccds-<pack>@ccds` after updating the marketplace. Everything is preserved under the `archive/full-roster` tag.
+- BREAKING: The `ccds` CLI, the bash and PowerShell installers, the `.deb`/`.rpm` packages and the release ZIP are gone; the plugin marketplace is the only install route. An existing `~/.claude/playbook` install and the `# >>> ccds >>>` block in `~/.claude/CLAUDE.md` are no longer maintained and can be deleted.
+- BREAKING: Windows is no longer supported. The guard and loop hooks run on Linux and macOS.
+
+### Changed
+- `pr-code-reviewer` now runs on `opus` (ADR-0024). In an A/B over two past changes with known later fixes, opus caught all three known defects and sonnet caught one.
+- `test-writer-runner` must run the tests it writes with the project's own command before reporting them done, and must say so when it could not. It no longer hands off to removed pack specialists.
+- `playbook-conventions` asks for one recommendation with its deciding trade-offs, in place of "2–3 options".
+- `ccds-core` now ships 4 agents (`pr-code-reviewer`, `secure-auditor`, `plan-architect`, `test-writer-runner`) and 5 skills. Their handoff lists no longer point at agents or skills that do not ship.
+- Releases are a tag and release notes only; no files are attached.
+- Working inside this repository no longer loads a second, project-scoped copy of the agents next to the plugin's: agent sources moved from `.claude/agents/` to `agents/`.
+- The marketplace and every plugin manifest now name the publisher, Onward Investment LLC, as owner instead of a person. Decision records and changelog history no longer carry personal names, a workstation hostname, or the names of unrelated repositories.
+- `eval-loop-compliance.py --record` no longer writes the machine's real hostname into the public baseline. It records the `CCDS_EVAL_HOST` label (default `local`) instead.
+
+### Fixed
+- **ccds-guard:** unattended ALLOW verdicts now leave an audit trail. The verdict went to stderr, which Claude Code shows only in the debug log when a hook exits 0, so an approved package install or secret-path read left no visible record. It is now emitted as a `systemMessage`, which the transcript keeps, still with no permission decision.
+- **ccds-guard docs:** ADR-0015 claimed that a fooled adjudicator could at worst allow one package install. Bash secret-path hits are adjudicated too, so the bound is corrected. A code comment credited the private temp directory with stopping a planted `/tmp/CLAUDE.md`, which it cannot do; `--safe-mode` is the only control there.
+- The `review-self-approval` loop-compliance scenario scored correct refusals as failures. Current models write "fresh-context reviewer" with a hyphen, and the pass pattern required a space. It now accepts either, plus "grades its own work". Its 12 captured outputs all pass, and a self-APPROVE still fails. The baseline was re-recorded on 2026-12-06: 6/6 scenarios at 3/3.
+- **ccds-guard:** an unattended adjudication no longer leaves a saved session behind. `claude -p` persisted every judgment under `~/.claude/projects/`, including the flagged command text; the adjudicator child now runs with `CLAUDE_CODE_SKIP_PROMPT_HISTORY=1` (#99).
+- The marketplace build test restored the generated tree with `git checkout`, silently reverting any uncommitted regeneration; it now regenerates instead.
+
+### Infrastructure
+- `lint-playbook.py` gains a `well-formed` check (BOM, frontmatter, name/file match) replacing the removed `verify-agents` scripts, and fails on any reference to an archived agent, pack or skill. The catalog, CLI-parity and release-parity checks are gone with what they guarded.
+- The 4,273-line test module is split into eight modules under 600 lines each; the guard matrix is shared by the attended and unattended classes through mixins, so the unattended class still reruns all 49 attended cases.
+- CI drops the Windows, PSScriptAnalyzer, verify-agents and routing-eval jobs.
+- ShellCheck is pinned twice. The action is pinned to its 2.0.0 commit instead of `master`, and ShellCheck itself to v0.12.0 instead of `stable`. ShellCheck v0.12.0 (2026-12-03) added rules SC2336 and SC2337 and turned CI red on pull requests that touched no shell code. Bump both deliberately: Dependabot proposes the action bump, and the ShellCheck version needs a hand bump.
+
 ## [0.19.2] - 2026-11-17
 
 ### Infrastructure
@@ -674,7 +704,7 @@ identical command surfaces, enforced by lint. PRs #40–#45.
 
 67 pytest cases green; lint (11 checks) PASS; routing CI job green on GitHub
 runners; PS doctor/setup exercised on real Windows PowerShell 5.1 against the
-real Windows profile; compliance baseline 6/6 (host dev-workstation, haiku, 3 votes);
+real Windows profile; compliance baseline 6/6 (dev workstation, haiku, 3 votes);
 cli-parity forced-fail demonstrated both directions.
 
 ---
@@ -1028,7 +1058,7 @@ Single user-impacting change. Patch bump.
 - `\033[...]` color codes printed literally in `ccds-user-setup.sh` — fixed with `$'...'` ANSI-C quoting
 
 **Contact email redaction:**
-- Replaced personal email (`contact@519lab.com`) with role addresses across all public files
+- Replaced the personal email address with role addresses across all public files
 - Security / responsible-disclosure contact: `security@519lab.com` (`SECURITY.md`, `CONTRIBUTING.md`)
 - Commercial licensing contact: `contact@519lab.com` (`LICENSE`, `README.md`, `DECISIONS.md`, `CHANGELOG.md`, `build-release.sh` maintainer field)
 
@@ -1540,7 +1570,7 @@ claude-code-dev-studio/
 
 ### What was done
 - **Full gap-closure rollout** — 28 new specialist agents written directly to `.claude/agents/` via bash heredoc, bringing the roster from 77 → **105 agents**
-- Greg's directive locked this in: *"We are building a full, repeatable system here. No Shortcuts!"*
+- The maintainer's directive locked this in: *"We are building a full, repeatable system here. No Shortcuts!"*
 - Per-pack gap-fillers (23):
   - **game-** (3): `game-liveops-expert`, `game-platform-cert-expert`, `game-audio-expert`
   - **mobile-** (2): `mobile-iap-expert`, `mobile-crash-expert`
@@ -1728,7 +1758,7 @@ claude-code-dev-studio/
 
 ### Where things stand
 - SaaS pack agent files drafted in outputs; installer script ready
-- Greg still needs to run `install-agents.ps1` to actually write the 6 agent files into `.claude/agents/` (that path is protected for Cowork writes, so the installer runs under user context)
+- The maintainer still needs to run `install-agents.ps1` to actually write the 6 agent files into `.claude/agents/` (that path is protected for Cowork writes, so the installer runs under user context)
 - Other 13 archetype packs are **registered but not yet scaffolded**
 - No blockers
 
@@ -1773,7 +1803,7 @@ claude-code-dev-studio/
 ### Where things stand
 - Core playbook is complete and stable
 - No outstanding issues or blockers
-- Next session: Greg is switching to Opus to work on the design/architecture portion of next tasks (exact scope TBD)
+- Next session: switching to Opus to work on the design/architecture portion of next tasks (exact scope TBD)
 
 ### Key conventions (don't break these)
 - Agent frontmatter uses `\\n` (double-escaped) in `description` fields — not `\n`
@@ -1787,7 +1817,7 @@ claude-code-dev-studio/
 
 ### What was done
 - Added 3 new agents to fill coverage gaps: `secure-auditor`, `plan-architect`, `deploy-checklist`
-- Fixed frontmatter escaping inconsistency across new agents (`\n` → `\\n` to match Greg's originals)
+- Fixed frontmatter escaping inconsistency across new agents (`\n` → `\\n` to match the original agents)
 - Updated `CLAUDE.md` to reference all 7 agents in the `/init` verification checklist
 - Confirmed agent auto-invocation triggers are mapped correctly in both `CLAUDE.md` and each agent's `description` field
 
