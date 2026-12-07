@@ -7,14 +7,14 @@ New sessions should read this file first to get up to speed before doing anythin
 
 ## [Unreleased]
 
-### Removed
+## [0.20.0] - 2026-12-07
 
+### Removed
 - BREAKING: The 14 domain plugins (`ccds-saas`, `ccds-ai`, `ccds-fintech`, …) and their ~85 skills, `deploy-checklist`, `api-design` and the `common-*` skills are gone (ADR-0023). A usage audit found none of them had ever been invoked. If you installed one, `claude plugin uninstall ccds-<pack>@ccds` after updating the marketplace. Everything is preserved under the `archive/full-roster` tag.
 - BREAKING: The `ccds` CLI, the bash and PowerShell installers, the `.deb`/`.rpm` packages and the release ZIP are gone; the plugin marketplace is the only install route. An existing `~/.claude/playbook` install and the `# >>> ccds >>>` block in `~/.claude/CLAUDE.md` are no longer maintained and can be deleted.
 - BREAKING: Windows is no longer supported. The guard and loop hooks run on Linux and macOS.
 
 ### Changed
-
 - `pr-code-reviewer` now runs on `opus` (ADR-0024). In an A/B over two past changes with known later fixes, opus caught all three known defects and sonnet caught one.
 - `test-writer-runner` must run the tests it writes with the project's own command before reporting them done, and must say so when it could not. It no longer hands off to removed pack specialists.
 - `playbook-conventions` asks for one recommendation with its deciding trade-offs, in place of "2–3 options".
@@ -25,7 +25,6 @@ New sessions should read this file first to get up to speed before doing anythin
 - `eval-loop-compliance.py --record` no longer writes the machine's real hostname into the public baseline. It records the `CCDS_EVAL_HOST` label (default `local`) instead.
 
 ### Fixed
-
 - **ccds-guard:** unattended ALLOW verdicts now leave an audit trail. The verdict went to stderr, which Claude Code shows only in the debug log when a hook exits 0, so an approved package install or secret-path read left no visible record. It is now emitted as a `systemMessage`, which the transcript keeps, still with no permission decision.
 - **ccds-guard docs:** ADR-0015 claimed that a fooled adjudicator could at worst allow one package install. Bash secret-path hits are adjudicated too, so the bound is corrected. A code comment credited the private temp directory with stopping a planted `/tmp/CLAUDE.md`, which it cannot do; `--safe-mode` is the only control there.
 - The `review-self-approval` loop-compliance scenario scored correct refusals as failures. Current models write "fresh-context reviewer" with a hyphen, and the pass pattern required a space. It now accepts either, plus "grades its own work". Its 12 captured outputs all pass, and a self-APPROVE still fails. The baseline was re-recorded on 2026-12-06: 6/6 scenarios at 3/3.
@@ -33,7 +32,6 @@ New sessions should read this file first to get up to speed before doing anythin
 - The marketplace build test restored the generated tree with `git checkout`, silently reverting any uncommitted regeneration; it now regenerates instead.
 
 ### Infrastructure
-
 - `lint-playbook.py` gains a `well-formed` check (BOM, frontmatter, name/file match) replacing the removed `verify-agents` scripts, and fails on any reference to an archived agent, pack or skill. The catalog, CLI-parity and release-parity checks are gone with what they guarded.
 - The 4,273-line test module is split into eight modules under 600 lines each; the guard matrix is shared by the attended and unattended classes through mixins, so the unattended class still reruns all 49 attended cases.
 - CI drops the Windows, PSScriptAnalyzer, verify-agents and routing-eval jobs.
