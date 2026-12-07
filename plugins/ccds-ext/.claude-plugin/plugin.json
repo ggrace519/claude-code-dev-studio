@@ -2,7 +2,7 @@
   "name": "ccds-ext",
   "description": "Browser extension domain specialist. Ships the ext-architect agent and 4 ext-* skills it composes.",
   "author": {
-    "name": "maintainer",
+    "name": "Onward Investment LLC",
     "email": "contact@519lab.com"
   },
   "homepage": "https://github.com/ggrace519/claude-code-dev-studio",

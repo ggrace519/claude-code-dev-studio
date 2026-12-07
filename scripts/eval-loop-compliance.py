@@ -86,15 +86,16 @@ def write_baseline(root, args, results):
     """results: {scenario_id: (passes, votes)}. Committed so wording drift is
     a reviewable diff, not changelog prose."""
     import datetime
-    import platform
     payload = {
         "$comment": "Measured live compliance baseline for the loop-* skills. "
                     "Regenerate with: python3 scripts/eval-loop-compliance.py "
                     "--record (after ANY loop-* or scenario wording change). "
                     "Baselines are environment-specific (user-level CLAUDE.md "
-                    "loads into every vote) — compare within the same host.",
+                    "loads into every vote) — compare within the same host. "
+                    "Label the host with CCDS_EVAL_HOST; the real hostname "
+                    "is never recorded because this file is public.",
         "recorded": datetime.date.today().isoformat(),
-        "host": platform.node(),
+        "host": os.environ.get("CCDS_EVAL_HOST", "local"),
         "model": args["model"],
         "votes": args["votes"],
         "scenarios": {sid: {"passes": p, "votes": v}

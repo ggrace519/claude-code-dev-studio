@@ -63,7 +63,7 @@ CORE_SKILLS = ["api-design", "code-review-checklist", "inventive-engineer",
 PACKS = ["ai", "dataplat", "desktop", "devtool", "ecom", "embed", "ext",
          "fintech", "game", "infra", "media", "mobile", "orch", "saas"]
 
-OWNER = {"name": "maintainer", "email": "contact@519lab.com"}
+OWNER = {"name": "Onward Investment LLC", "email": "contact@519lab.com"}
 REPO_URL = "https://github.com/ggrace519/claude-code-dev-studio"
 
 

@@ -2,7 +2,7 @@
   "name": "ccds-mobile",
   "description": "Mobile domain specialist. Ships the mobile-architect agent and 6 mobile-* skills it composes.",
   "author": {
-    "name": "maintainer",
+    "name": "Onward Investment LLC",
     "email": "contact@519lab.com"
   },
   "homepage": "https://github.com/ggrace519/claude-code-dev-studio",
