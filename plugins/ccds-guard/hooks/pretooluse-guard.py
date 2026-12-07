@@ -304,6 +304,12 @@ def _adjudicate(tool, detail, reasons):
     timeout = min(max(timeout, 1.0), MAX_ADJUDICATOR_TIMEOUT)
     env = dict(os.environ)
     env["CCDS_GUARD_DISABLE"] = "1"  # the adjudicator must never recurse
+    # `claude -p` saves every session to ~/.claude/projects by default, so each
+    # judgment would leave a transcript of the flagged command behind (#99).
+    # An env var, not --no-session-persistence: it survives a custom
+    # CCDS_GUARD_ADJUDICATOR_CMD, and an older CLI ignores it instead of
+    # failing to start (which would turn every adjudication into a deny).
+    env["CLAUDE_CODE_SKIP_PROMPT_HISTORY"] = "1"
     env.pop("CCDS_GUARD_UNATTENDED", None)
     # Project identity out of the child: cwd alone did not do it — Claude Code
     # keys off CLAUDE_PROJECT_DIR, and a judge that knows the repo invents

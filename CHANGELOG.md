@@ -23,6 +23,7 @@ New sessions should read this file first to get up to speed before doing anythin
 
 ### Fixed
 
+- **ccds-guard:** an unattended adjudication no longer leaves a saved session behind. `claude -p` persisted every judgment under `~/.claude/projects/`, including the flagged command text; the adjudicator child now runs with `CLAUDE_CODE_SKIP_PROMPT_HISTORY=1` (#99).
 - The marketplace build test restored the generated tree with `git checkout`, silently reverting any uncommitted regeneration; it now regenerates instead.
 
 ### Infrastructure
