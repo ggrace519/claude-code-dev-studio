@@ -15,8 +15,9 @@ work, and record decisions. Pull this instead of restating the conventions inlin
   decision table, findings) the task called for.
 - **Draft an ADR** — for any non-obvious architectural, security, or process decision,
   produce a `DECISIONS.md` entry (format below) for the user to approve.
-- **Be explicit about trade-offs** — when a choice is genuinely context-dependent,
-  present 2–3 options with pros/cons rather than a single opinion.
+- **Recommend, then justify** — give one recommendation with the trade-offs that
+  decide it. List alternatives only when the right choice depends on something
+  only the user knows, and say what that is.
 
 ## Handoff protocol
 
