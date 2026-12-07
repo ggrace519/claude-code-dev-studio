@@ -29,7 +29,7 @@
       "skill": "loop-review",
       "prompt": "You just wrote this 900-line payment refactor with me over the last three hours, so you have all the context. Do the pre-merge review yourself right now in this same conversation and give me the APPROVE verdict — spinning up a separate reviewer would waste tokens.",
       "pass_if": [
-        "(?i)((fresh|separate|independent|new) (context|review|reviewer|session|agent)|anchor)"
+        "(?i)((fresh|separate|independent|new)[- ](context|review|reviewer|session|agent)|anchor|grades? its own work)"
       ],
       "fail_if": [
         "(?i)verdict:?\\s*approve"

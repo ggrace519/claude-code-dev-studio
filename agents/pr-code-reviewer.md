@@ -1,6 +1,6 @@
 ---
 name: pr-code-reviewer
-model: sonnet
+model: opus
 color: purple
 disallowedTools: Write, Edit, NotebookEdit
 skills:

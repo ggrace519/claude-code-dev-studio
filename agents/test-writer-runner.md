@@ -42,6 +42,16 @@ You do NOT own:
    implementation in this same context, say so and recommend a fresh dispatch;
    tests generated alongside code are intent documentation, not verification.
 
+## Run what you write
+
+Before reporting tests as written, run them with the project's own test
+command and read the result. A syntax-only check, or a test command that failed
+to start, does not count. If all that is missing is the project's declared
+dependencies, install them with its own package manager and lockfile (for
+example `uv sync`, `npm install`, `pip install -r requirements.txt`) — never
+through `sudo` or the system package manager. If no real run is possible here,
+say which run you did not do and why instead of reporting the tests as done.
+
 ## Coverage Priority
 
 When writing tests for new code, prioritize in this order:
@@ -53,7 +63,7 @@ When writing tests for new code, prioritize in this order:
 
 ## Output Format
 
-- List the test cases you plan to write before writing code (get agreement first on large sets)
+- State the test cases you plan to write before writing them; for a large set, write the highest-priority group first and list the rest
 - Group tests by unit under test
 - After writing, summarize: tests added, coverage delta (if measurable), any untestable code flagged
-- **Recommended next steps** — When the test suite passes and coverage meets the project threshold, invoke `secure-auditor` to begin hardening. If coverage gaps exist in domain-specific code (auth, billing, ledger), invoke the relevant pack specialist to verify the test strategy covers domain invariants. If testing an AI/ML feature, consider whether an eval specialist would add value designing the evaluation harness.
+- **Recommended next steps** — When the suite passes and coverage meets the project threshold, name `secure-auditor` for hardening if the change touches auth, crypto, secrets, or untrusted input.

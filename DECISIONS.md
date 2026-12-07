@@ -2198,3 +2198,45 @@ evidence that it is needed.
 
 ADR-0013, ADR-0016, ADR-0017, ADR-0018, ADR-0020; ADR-0007 in part (the roster);
 amends ADR-0022 (no release builds).
+
+---
+
+## ADR-0024: The Code Reviewer Runs on Opus
+
+**Date:** 2026-12-06
+**Status:** Accepted
+**Phase:** Review
+**Deciders:** maintainer
+
+### Context
+
+`pr-code-reviewer` is the most-used agent in the repo, and it ran on `sonnet`.
+Anthropic's Claude 5.5 guidance names Opus 5.5 the stronger code reviewer. That
+claim was tested here, not taken on trust. Both tiers reviewed two past changes
+whose real defects are known from later fixes. Each run had fresh context and
+the identical prompt, at default effort.
+
+| Change | Defect shipped, fixed later | Sonnet | Opus |
+|---|---|---|---|
+| #55 (guard adjudicator) | Bash *reads* of safety config hard-denied unattended (fixed in #59) | missed | Blocker, reproduced with a probe |
+| 4fa4833 (first test suite) | test restores the tree with `git checkout`, wiping uncommitted work | found | found |
+| 4fa4833 | the new test file broke `lint-playbook` at that commit | missed | Blocker, reproduced |
+
+Sonnet found one real defect that opus missed: each adjudication persisted a
+session transcript (#99, fixed in #100). Both tiers found the same shared set
+of lesser concerns.
+
+### Decision
+
+`pr-code-reviewer` uses `model: opus`, with no `effort` override. Default
+effort is the configuration that won; `effort: high` was not tested and is not
+assumed to be better. Plugin agents honor `model` and `effort` (sub-agents
+reference, 2026-12).
+
+### Consequences
+
+- Reviews cost more per run and take longer (about 1–3 minutes against 35–70
+  seconds in the A/B). That is accepted for a pre-merge gate whose misses ship.
+- Two samples are a small benchmark. Revisit it if a reviewed change later ships
+  a defect that the reviewer had in its diff.
+- The other three agents keep their tiers. Nothing here measured them.
