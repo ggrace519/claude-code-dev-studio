@@ -2,7 +2,7 @@
   "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
   "name": "ccds",
   "owner": {
-    "name": "maintainer",
+    "name": "Onward Investment LLC",
     "email": "contact@519lab.com"
   },
   "metadata": {

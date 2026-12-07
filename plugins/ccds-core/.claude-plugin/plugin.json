@@ -2,7 +2,7 @@
   "name": "ccds-core",
   "description": "Claude Code Dev Studio core: 5 generalist agents (plan, review, security, test, deploy) plus the cross-cutting skills every project uses.",
   "author": {
-    "name": "maintainer",
+    "name": "Onward Investment LLC",
     "email": "contact@519lab.com"
   },
   "homepage": "https://github.com/ggrace519/claude-code-dev-studio",

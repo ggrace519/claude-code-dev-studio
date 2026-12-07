@@ -7,6 +7,11 @@ New sessions should read this file first to get up to speed before doing anythin
 
 ## [Unreleased]
 
+### Changed
+
+- The marketplace and every plugin manifest now name the publisher, Onward Investment LLC, as owner instead of a person. Decision records and changelog history no longer carry personal names, a workstation hostname, or the names of unrelated repositories.
+- `eval-loop-compliance.py --record` no longer writes the machine's real hostname into the public baseline. It records the `CCDS_EVAL_HOST` label (default `local`) instead.
+
 ## [0.19.2] - 2026-11-17
 
 ### Infrastructure
@@ -674,7 +679,7 @@ identical command surfaces, enforced by lint. PRs #40–#45.
 
 67 pytest cases green; lint (11 checks) PASS; routing CI job green on GitHub
 runners; PS doctor/setup exercised on real Windows PowerShell 5.1 against the
-real Windows profile; compliance baseline 6/6 (host dev-workstation, haiku, 3 votes);
+real Windows profile; compliance baseline 6/6 (dev workstation, haiku, 3 votes);
 cli-parity forced-fail demonstrated both directions.
 
 ---
@@ -1028,7 +1033,7 @@ Single user-impacting change. Patch bump.
 - `\033[...]` color codes printed literally in `ccds-user-setup.sh` — fixed with `$'...'` ANSI-C quoting
 
 **Contact email redaction:**
-- Replaced personal email (`contact@519lab.com`) with role addresses across all public files
+- Replaced the personal email address with role addresses across all public files
 - Security / responsible-disclosure contact: `security@519lab.com` (`SECURITY.md`, `CONTRIBUTING.md`)
 - Commercial licensing contact: `contact@519lab.com` (`LICENSE`, `README.md`, `DECISIONS.md`, `CHANGELOG.md`, `build-release.sh` maintainer field)
 
@@ -1540,7 +1545,7 @@ claude-code-dev-studio/
 
 ### What was done
 - **Full gap-closure rollout** — 28 new specialist agents written directly to `.claude/agents/` via bash heredoc, bringing the roster from 77 → **105 agents**
-- Greg's directive locked this in: *"We are building a full, repeatable system here. No Shortcuts!"*
+- The maintainer's directive locked this in: *"We are building a full, repeatable system here. No Shortcuts!"*
 - Per-pack gap-fillers (23):
   - **game-** (3): `game-liveops-expert`, `game-platform-cert-expert`, `game-audio-expert`
   - **mobile-** (2): `mobile-iap-expert`, `mobile-crash-expert`
@@ -1728,7 +1733,7 @@ claude-code-dev-studio/
 
 ### Where things stand
 - SaaS pack agent files drafted in outputs; installer script ready
-- Greg still needs to run `install-agents.ps1` to actually write the 6 agent files into `.claude/agents/` (that path is protected for Cowork writes, so the installer runs under user context)
+- The maintainer still needs to run `install-agents.ps1` to actually write the 6 agent files into `.claude/agents/` (that path is protected for Cowork writes, so the installer runs under user context)
 - Other 13 archetype packs are **registered but not yet scaffolded**
 - No blockers
 
@@ -1773,7 +1778,7 @@ claude-code-dev-studio/
 ### Where things stand
 - Core playbook is complete and stable
 - No outstanding issues or blockers
-- Next session: Greg is switching to Opus to work on the design/architecture portion of next tasks (exact scope TBD)
+- Next session: switching to Opus to work on the design/architecture portion of next tasks (exact scope TBD)
 
 ### Key conventions (don't break these)
 - Agent frontmatter uses `\\n` (double-escaped) in `description` fields — not `\n`
@@ -1787,7 +1792,7 @@ claude-code-dev-studio/
 
 ### What was done
 - Added 3 new agents to fill coverage gaps: `secure-auditor`, `plan-architect`, `deploy-checklist`
-- Fixed frontmatter escaping inconsistency across new agents (`\n` → `\\n` to match Greg's originals)
+- Fixed frontmatter escaping inconsistency across new agents (`\n` → `\\n` to match the original agents)
 - Updated `CLAUDE.md` to reference all 7 agents in the `/init` verification checklist
 - Confirmed agent auto-invocation triggers are mapped correctly in both `CLAUDE.md` and each agent's `description` field
 
