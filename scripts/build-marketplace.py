@@ -156,7 +156,7 @@ def main():
         "ccds-loops",
         "Transferable agent-loop process skills: verification, root-cause "
         "debugging, adversarial review, parallel dispatch, long-horizon runs, "
-        "and compounding. Skills-only — works alongside any stack or pack.",
+        "and compounding. Includes the hooks that enforce them.",
         [], loop_skills, version))
 
     metadata = {

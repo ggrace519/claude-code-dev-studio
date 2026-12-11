@@ -7,6 +7,13 @@ New sessions should read this file first to get up to speed before doing anythin
 
 ## [Unreleased]
 
+### Docs
+- The README explains what each plugin does and how to use it, including the hooks `ccds-loops` turns on and the two you opt into, which it did not describe before.
+- The marketplace listing no longer calls `ccds-loops` "skills-only". It also installs hooks, one of which can block a command.
+
+### Infrastructure
+- The shared release workflows move to v2.2.0: dependency updates get changelog entries on their own, and a promotion pull request with nothing to release is closed instead of staying red.
+
 ## [0.20.0] - 2026-12-07
 
 ### Removed
