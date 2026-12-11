@@ -33,7 +33,7 @@
     {
       "name": "ccds-loops",
       "source": "./plugins/ccds-loops",
-      "description": "Transferable agent-loop process skills: verification, root-cause debugging, adversarial review, parallel dispatch, long-horizon runs, and compounding. Skills-only — works alongside any stack or pack.",
+      "description": "Transferable agent-loop process skills: verification, root-cause debugging, adversarial review, parallel dispatch, long-horizon runs, and compounding. Includes the hooks that enforce them.",
       "category": "workflow",
       "tags": [
         "ccds",
